@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Orders Dashboard | Chicrest Organic Kitchen</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<style>
+body{background:#F4F1E8}
+.ad-top{background:var(--forest);color:#fff}
+.ad-top .wrap{display:flex;align-items:center;gap:16px;height:68px}
+.ad-top .brand b,.ad-top .brand small{color:#fff}
+.ad-top .brand img{background:var(--cream);border-radius:50%;padding:5px;height:42px}
+.ad-top .sp{flex:1}
+.ad-top button{color:#fff;display:flex;gap:6px;align-items:center;font-weight:600;font-size:14px;opacity:.85}
+.ad-top button:hover{opacity:1}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin:26px 0 20px}
+.stat{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:var(--shadow-sm)}
+.stat small{color:var(--muted);font-size:12.5px;font-weight:600}
+.stat b{display:block;font-size:26px;margin-top:4px;letter-spacing:-.02em}
+.stat.hl{background:var(--orange);color:#fff}.stat.hl small{color:#ffe3d3}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.toolbar .tabs{margin:0}
+.toolbar .menu-search{margin-left:auto}
+.table{background:#fff;border-radius:18px;box-shadow:var(--shadow-sm);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);font-weight:700;padding:12px 16px;background:#FAF7F0;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 16px;border-bottom:1px solid #F0EBDF;vertical-align:middle}
+tr.row{cursor:pointer;transition:.15s}
+tr.row:hover{background:#FDFBF6}
+td .no{font-weight:800}
+td .sub{font-size:12.5px;color:var(--muted)}
+.type-ev{font-size:11px;font-weight:800;color:#5B3BA8;background:#EEE7FB;border-radius:6px;padding:2px 6px;margin-left:6px}
+.rc{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:700;color:var(--forest-2)}
+.rc .icon{width:15px;height:15px}
+.detail{width:min(560px,100%)}
+.dsec{padding:16px 0;border-bottom:1px solid var(--line)}
+.dsec:last-child{border:0}
+.dsec h4{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px}
+.kv span:nth-child(odd){color:var(--muted)}
+.receipt-box{border-radius:14px;overflow:hidden;background:var(--cream);border:1px solid var(--line)}
+.receipt-box img{width:100%;max-height:420px;object-fit:contain;background:#fff}
+.receipt-box a{display:flex;justify-content:center;padding:10px;font-weight:700;font-size:13.5px;color:var(--orange-2)}
+.status-grid{display:flex;flex-wrap:wrap;gap:8px}
+.status-grid button{border:1.5px solid var(--line);background:#fff}
+.status-grid button.cur{outline:2px solid var(--ink)}
+.login{max-width:380px;margin:12vh auto;text-align:center}
+.login .brand{justify-content:center;margin-bottom:22px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.hide-sm{display:none}.toolbar .menu-search{margin-left:0;max-width:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script src="js/menu.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+let token = null;
+let orders = [], filter = 'action', q = '', current = null;
+const FILTERS = [
+  ['action', 'Needs action'], ['all', 'All'], ['awaiting_quote', 'Quotes'], ['awaiting_payment', 'Unpaid'],
+  ['receipt_uploaded', 'Receipts'], ['paid', 'Paid'], ['preparing', 'Preparing'], ['out_for_delivery', 'On the way'], ['delivered', 'Delivered'],
+];
+const ACTION = ['awaiting_quote', 'receipt_uploaded', 'paid', 'preparing', 'out_for_delivery'];
+const fmtDate = d => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+
+async function logout() { token = null; await API.signOut(); loginView(); }
+
+function loginView() {
+  $('#app').innerHTML = `<div class="login panel"><span class="brand"><img src="img/logo-mark.png" alt=""><span><b>Chicrest</b><small>ORGANIC KITCHEN</small></span></span>
+    <h2 style="font-size:20px;margin-bottom:16px">Orders dashboard</h2>
+    <form id="lf"><div class="field" style="text-align:left"><label for="em">Email</label><input id="em" type="email" autocomplete="username" autofocus></div>
+    <div class="field" style="text-align:left;margin-top:12px"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <div class="err" id="err"></div><button class="btn btn-primary btn-block" style="margin-top:16px">Log in</button></form></div>`;
+  $('#lf').onsubmit = async e => {
+    e.preventDefault();
+    try { await API.signIn($('#em').value.trim(), $('#pw').value); token = true; dashView(); }
+    catch (ex) { $('#err').textContent = ex.message; $('#err').classList.add('show'); }
+  };
+}
+
+function dashView() {
+  $('#app').innerHTML = `
+  <div class="ad-top"><div class="wrap"><span class="brand"><img src="img/logo-mark.png" alt=""><span><b>Chicrest</b><small>ORDERS DASHBOARD</small></span></span><span class="sp"></span>
+    <button id="refresh">${icon('refresh')}<span class="hide-sm">Refresh</span></button><a href="./" target="_blank" style="font-size:14px;font-weight:600;opacity:.85">View site</a><button id="out">${icon('logout')}<span class="hide-sm">Log out</span></button></div></div>
+  <div class="wrap">
+    <div class="stats" id="stats"></div>
+    <div class="toolbar"><div class="tabs" id="ftabs"></div><label class="menu-search">${icon('search')}<input id="q" type="search" placeholder="Search name, phone, order no."></label></div>
+    <div class="table"><table><thead><tr><th>Order</th><th>Customer</th><th class="hide-sm">Items</th><th>Total</th><th>Status</th><th class="hide-sm">Receipt</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="muted" style="font-size:12.5px;margin:14px 0 40px">Auto-refreshes every 30 seconds.</p>
+  </div>
+  <div class="overlay" id="dOverlay"></div>
+  <aside class="drawer detail" id="detail"><div class="drawer-head"><h3 id="dTitle"></h3><button class="x-btn" id="dClose">${icon('x')}</button></div><div class="drawer-body" id="dBody"></div></aside>`;
+  $('#out').onclick = logout;
+  $('#refresh').onclick = load;
+  $('#q').oninput = e => { q = e.target.value.toLowerCase(); renderRows(); };
+  $('#dClose').onclick = $('#dOverlay').onclick = closeDetail;
+  load();
+}
+
+async function load() {
+  try { orders = await API.listOrders(); renderStats(); renderTabs(); renderRows(); if (current) openDetail(current, true); }
+  catch (ex) { toast(ex.message); }
+}
+
+function renderStats() {
+  const today = new Date().toDateString();
+  const paidSt = ['paid', 'preparing', 'out_for_delivery', 'delivered'];
+  const todays = orders.filter(o => new Date(o.createdAt).toDateString() === today);
+  const revenue = orders.filter(o => paidSt.includes(o.status)).reduce((s, o) => s + o.total, 0);
+  $('#stats').innerHTML = [
+    ['Receipts to check', orders.filter(o => o.status === 'receipt_uploaded').length, 'hl'],
+    ['Quotes to send', orders.filter(o => o.status === 'awaiting_quote').length],
+    ["Today's orders", todays.length],
+    ['Active orders', orders.filter(o => ['paid', 'preparing', 'out_for_delivery'].includes(o.status)).length],
+    ['Confirmed sales', money(revenue)],
+  ].map(([l, v, c]) => `<div class="stat ${c || ''}"><small>${l}</small><b>${v}</b></div>`).join('');
+}
+
+function renderTabs() {
+  const count = f => f === 'all' ? orders.length : f === 'action' ? orders.filter(o => ACTION.includes(o.status)).length : orders.filter(o => o.status === f).length;
+  $('#ftabs').innerHTML = FILTERS.map(([k, l]) => `<button class="tab ${k === filter ? 'active' : ''}" data-f="${k}">${l} <span style="opacity:.6">${count(k)}</span></button>`).join('');
+  $$('#ftabs [data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; renderTabs(); renderRows(); });
+}
+
+function renderRows() {
+  const list = orders.filter(o => (filter === 'all' || (filter === 'action' ? ACTION.includes(o.status) : o.status === filter))
+    && (!q || [o.orderNo, o.customer.name, o.customer.phone, o.customer.postcode].join(' ').toLowerCase().includes(q)));
+  $('#rows').innerHTML = list.length ? list.map(o => `<tr class="row" data-o="${o.orderNo}">
+    <td><span class="no">${o.orderNo}</span>${o.type === 'event' ? '<span class="type-ev">EVENT</span>' : ''}<div class="sub">${fmtDate(o.createdAt)}</div></td>
+    <td>${esc(o.customer.name)}<div class="sub">${esc(o.customer.phone)}</div></td>
+    <td class="hide-sm sub" style="max-width:260px">${o.type === 'event' ? `${esc(o.event.type)}, ${esc(o.event.guests)} guests, ${esc(o.event.date)}` : o.items.map(i => `${i.qty}x ${esc(i.name)}`).join(', ')}</td>
+    <td><b>${o.total ? money(o.total) : '-'}</b></td>
+    <td><span class="pill st-${o.status}">${STATUS_LABEL[o.status]}</span></td>
+    <td class="hide-sm">${o.receipt ? `<span class="rc">${icon('receipt')}Yes</span>` : '<span class="sub">-</span>'}</td></tr>`).join('')
+    : `<tr><td colspan="6" class="empty-note">No orders here.</td></tr>`;
+  $$('#rows [data-o]').forEach(r => r.onclick = () => openDetail(r.dataset.o));
+}
+
+function closeDetail() { current = null; $('#detail').classList.remove('open'); $('#dOverlay').classList.remove('open'); }
+
+function openDetail(no, keepScroll) {
+  const o = orders.find(x => x.orderNo === no); if (!o) return closeDetail();
+  current = no;
+  const c = o.customer;
+  const rUrl = '#';
+  $('#dTitle').innerHTML = `${o.orderNo} <span class="pill st-${o.status}" style="vertical-align:middle;margin-left:6px">${STATUS_LABEL[o.status]}</span>`;
+  const firstName = c.name.split(' ')[0];
+  const waText = {
+    awaiting_quote: `Hello ${firstName}, thank you for your event request ${o.orderNo}. `,
+    awaiting_payment: `Hello ${firstName}, your order ${o.orderNo} comes to ${money(o.total)}. Please pay here: ${new URL('pay?order=' + o.orderNo, location.href).href}`,
+    receipt_uploaded: `Hello ${firstName}, we have received your receipt for ${o.orderNo}. We are checking it now.`,
+    paid: `Hello ${firstName}, your payment for ${o.orderNo} is confirmed. Thank you!`,
+    preparing: `Hello ${firstName}, we are cooking your order ${o.orderNo} now.`,
+    out_for_delivery: `Hello ${firstName}, your order ${o.orderNo} is on the way.`,
+    delivered: `Hello ${firstName}, your order ${o.orderNo} has been delivered. Enjoy your meal!`,
+    cancelled: `Hello ${firstName}, about your order ${o.orderNo}: `,
+  }[o.status];
+  const intl = c.phone.replace(/\D/g, '').replace(/^0/, '44');
+
+  $('#dBody').innerHTML = `
+    <div class="dsec"><h4>Customer</h4><div class="kv">
+      <span>Name</span><b>${esc(c.name)}</b>
+      <span>Phone</span><span><a href="tel:${esc(c.phone)}">${esc(c.phone)}</a></span>
+      ${c.email ? `<span>Email</span><span>${esc(c.email)}</span>` : ''}
+      ${c.address ? `<span>Address</span><span>${esc(c.address)}${c.postcode ? ', ' + esc(c.postcode) : ''}</span>` : ''}
+      ${c.when ? `<span>Delivery</span><span>${esc(c.when)}</span>` : ''}
+      ${c.notes ? `<span>Notes</span><span>${esc(c.notes)}</span>` : ''}
+      <span>Placed</span><span>${fmtDate(o.createdAt)}</span></div>
+      <a class="btn btn-wa btn-sm" style="margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/${intl}?text=${encodeURIComponent(waText)}">${icon('wa')}Message customer</a></div>
+    ${o.type === 'event' ? `<div class="dsec"><h4>Event</h4><div class="kv">
+      <span>Type</span><b>${esc(o.event.type)}</b><span>Date</span><span>${esc(o.event.date)}${o.event.time ? ' at ' + esc(o.event.time) : ''}</span>
+      <span>Guests</span><span>${esc(o.event.guests)}</span><span>Service</span><span>${esc(o.event.service)}</span>
+      ${o.event.budget ? `<span>Budget</span><span>${esc(o.event.budget)}</span>` : ''}
+      <span>Dishes</span><span>${esc(o.event.dishes.join(', ') || 'Not chosen')}</span></div>
+      <form id="qf" style="display:flex;gap:8px;align-items:end;margin-top:14px"><div class="field" style="flex:1"><label for="quote">Quote (£)</label><input id="quote" type="number" min="1" step="0.01" value="${o.total || ''}"></div><button class="btn btn-green" style="height:48px">${o.total ? 'Update' : 'Set quote'}</button></form>
+      <p class="sub muted" style="font-size:12.5px;margin-top:6px">Setting a quote moves the order to "Awaiting payment" so the customer can pay on /pay.</p></div>` : `
+    <div class="dsec"><h4>Items</h4>${o.items.map(i => `<div class="sum-line"><span>${i.qty} x ${esc(i.name)}</span><span>${money(i.line)}</span></div>`).join('')}
+      ${o.deliveryFee ? `<div class="sum-line"><span>Delivery</span><span>${money(o.deliveryFee)}</span></div>` : ''}
+      <div class="sum-line" style="font-weight:800;border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Total</span><span>${money(o.total)}</span></div></div>`}
+    <div class="dsec"><h4>Payment receipt</h4>${o.receipt ? `<div class="receipt-box">${/\.pdf$/.test(o.receipt.file) ? '' : `<img src="${rUrl}" alt="Receipt">`}<a href="${rUrl}" target="_blank" rel="noopener" data-auth>Open full receipt</a></div><p class="sub muted" style="font-size:12.5px;margin-top:6px">Uploaded ${fmtDate(o.receipt.uploadedAt)}. Check it matches ${money(o.total)} with reference ${o.orderNo}.</p>` : '<p class="muted" style="font-size:14px">No receipt uploaded yet.</p>'}</div>
+    <div class="dsec"><h4>Update status</h4><div class="status-grid">${Object.keys(STATUS_LABEL).filter(s => o.type === 'event' || s !== 'awaiting_quote').map(s => `<button class="pill st-${s} ${s === o.status ? 'cur' : ''}" data-st="${s}" style="height:34px;font-size:13px">${STATUS_LABEL[s]}</button>`).join('')}</div></div>
+    <div class="dsec"><h4>Private note</h4><textarea id="anote" class="field" style="width:100%;min-height:70px;border-radius:12px;border:1.5px solid var(--line);padding:10px;background:var(--cream)">${esc(o.adminNote || '')}</textarea><button class="btn btn-light btn-sm" id="saveNote" style="margin-top:8px">Save note</button></div>
+    <div class="dsec"><h4>History</h4>${o.history.map(h => `<div class="sum-line"><span>${STATUS_LABEL[h.status]}</span><span class="muted">${fmtDate(h.at)}</span></div>`).join('')}</div>`;
+
+  // receipts are private: get a short-lived link
+  if (o.receipt) {
+    API.receiptUrl(o.receipt.file).then(u => {
+      const img = $('#dBody .receipt-box img'); if (img) img.src = u; const a = $('#dBody [data-auth]'); if (a) a.href = u;
+    }).catch(ex => toast(ex.message));
+  }
+  $$('#dBody [data-st]').forEach(b => b.onclick = () => update(o.orderNo, { status: b.dataset.st }));
+  if ($('#qf')) $('#qf').onsubmit = e => { e.preventDefault(); update(o.orderNo, { quote: $('#quote').value }); };
+  $('#saveNote').onclick = () => update(o.orderNo, { adminNote: $('#anote').value });
+  if (!keepScroll) { $('#detail').classList.add('open'); $('#dOverlay').classList.add('open'); $('#dBody').scrollTop = 0; }
+}
+
+async function update(no, body) {
+  try {
+    const cur = orders.find(x => x.orderNo === no);
+    const o = await API.updateOrder(no, { ...body, currentStatus: cur && cur.status });
+    orders = orders.map(x => x.orderNo === no ? o : x);
+    renderStats(); renderTabs(); renderRows(); openDetail(no, true); toast('Saved');
+  } catch (ex) { toast(ex.message); }
+}
+
+setInterval(() => { if (token && !current) load(); }, 30000);
+API.session().then(s => { if (s) { token = true; dashView(); } else loginView(); });
+</script>
+</body>
+</html>

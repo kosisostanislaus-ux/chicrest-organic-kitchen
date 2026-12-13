@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Events &amp; Catering | Chicrest Organic Kitchen</title>
+<meta name="description" content="Nigerian food for weddings, birthdays, get-togethers and parties in Manchester. Request a custom order and get a quote.">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-head"><div class="wrap"><span class="eyebrow">Events &amp; catering</span><h1>Custom orders for your event</h1><p>Weddings, birthdays, get-togethers and more. Tell us what you need and we will send you a price.</p></div></div>
+
+<main class="page"><div class="wrap two-col">
+  <form class="panel" id="form" novalidate>
+    <div id="formView">
+      <h2>About your event</h2>
+      <div class="fields">
+        <div class="field"><label for="type">Event type</label>
+          <select id="type" required><option value="">Choose one</option><option>Wedding</option><option>Birthday</option><option>Get-together</option><option>Naming ceremony</option><option>Funeral / remembrance</option><option>Church or community event</option><option>Office lunch</option><option>Other</option></select></div>
+        <div class="field"><label for="guests">Number of guests</label><input id="guests" type="number" min="1" inputmode="numeric" placeholder="e.g. 50" required></div>
+        <div class="field"><label for="date">Event date</label><input id="date" type="date" required></div>
+        <div class="field"><label for="time">Delivery time <i>(optional)</i></label><input id="time" type="time"></div>
+        <div class="field"><label for="service">What do you need?</label>
+          <select id="service"><option>Food delivered in trays</option><option>Food delivered in packs (per guest)</option><option>Food delivered and served</option><option>Not sure yet</option></select></div>
+        <div class="field"><label for="budget">Budget <i>(optional)</i></label><input id="budget" placeholder="e.g. £600"></div>
+      </div>
+
+      <h2 style="margin-top:28px">Dishes you want</h2>
+      <p class="muted" style="margin:-8px 0 14px;font-size:14px">Pick as many as you like. You can also add dishes not on the menu in the notes.</p>
+      <div id="dishes"></div>
+
+      <h2 style="margin-top:28px">Your details</h2>
+      <div class="fields">
+        <div class="field"><label for="name">Full name</label><input id="name" autocomplete="name" required></div>
+        <div class="field"><label for="phone">Phone number</label><input id="phone" type="tel" autocomplete="tel" placeholder="07..." required></div>
+        <div class="field full"><label for="email">Email <i>(optional)</i></label><input id="email" type="email" autocomplete="email"></div>
+        <div class="field full"><label for="address">Event address</label><input id="address" autocomplete="street-address" placeholder="Venue or house address"></div>
+        <div class="field"><label for="postcode">Postcode</label><input id="postcode" autocomplete="postal-code"></div>
+        <div class="field full"><label for="notes">Anything else? <i>(optional)</i></label><textarea id="notes" placeholder="Other dishes, small chops, drinks, dietary needs..."></textarea></div>
+      </div>
+      <div class="err" id="err"></div>
+      <button class="btn btn-primary btn-block" style="margin-top:20px" id="submit" type="submit">Send request</button>
+    </div>
+  </form>
+
+  <aside class="panel sticky">
+    <h2 class="sm">How custom orders work</h2>
+    <ul class="timeline" id="how"></ul>
+    <img src="img/jollof-chicken.jpg" alt="Jollof rice with grilled chicken" style="border-radius:16px;margin-top:6px;aspect-ratio:16/10;object-fit:cover;width:100%">
+  </aside>
+</div></main>
+
+<script src="js/menu.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+mountLayout('events');
+$('#submit').insertAdjacentHTML('beforeend', icon('arrow'));
+$('#date').min = new Date().toISOString().slice(0, 10);
+
+$('#how').innerHTML = [
+  ['Send your request', 'Fill in this form. You get an order number.'],
+  ['Get your quote', 'We send you the price for your event.'],
+  ['Pay by bank transfer', 'Use your order number as the reference and upload your receipt.'],
+  ['We cook and deliver', 'Fresh food at your event on the day.'],
+].map(([b, s], i) => `<li class="${i === 0 ? 'now' : ''}"><span class="dot">${i === 0 ? icon('arrow') : ''}</span><div><b>${b}</b><span>${s}</span></div></li>`).join('');
+
+$('#dishes').innerHTML = MENU.categories.map(c => {
+  const items = MENU.items.filter(i => i.cat === c.id);
+  return `<div style="margin-bottom:14px"><div style="font-size:13px;font-weight:700;color:var(--muted);margin-bottom:8px">${c.name}</div><div class="chips">${items.map(i => `<label class="chk"><input type="checkbox" value="${i.id}"><span>${esc(i.name)}</span></label>`).join('')}</div></div>`;
+}).join('');
+
+const saved = JSON.parse(localStorage.getItem('crk_details') || '{}');
+['name', 'phone', 'email'].forEach(k => { if (saved[k]) $('#' + k).value = saved[k]; });
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#err'); err.classList.remove('show');
+  const v = id => $('#' + id).value.trim();
+  const need = ['type', 'guests', 'date', 'name', 'phone'].filter(k => !v(k));
+  if (need.length) { err.textContent = 'Please fill in the event type, number of guests, date, your name and phone.'; err.classList.add('show'); $('#' + need[0]).focus(); return; }
+  const dishes = $$('#dishes input:checked').map(i => i.value);
+  const btn = $('#submit'); btn.disabled = true; btn.textContent = 'Sending...';
+  try {
+    const order = await API.createEventOrder(
+      { type: v('type'), date: v('date'), time: v('time'), guests: v('guests'), service: v('service'), budget: v('budget') },
+      { name: v('name'), phone: v('phone'), email: v('email'), address: v('address'), postcode: v('postcode'), notes: v('notes') },
+      dishes);
+    localStorage.setItem('crk_details', JSON.stringify({ ...saved, name: v('name'), phone: v('phone'), email: v('email') }));
+    const dishNames = dishes.map(id => ITEMS[id].name).join(', ') || 'To discuss';
+    const date = new Date(v('date')).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const msg = `Hello ${S.brand}, I would like a quote for my event.\n\nOrder number: ${order.orderNo}\nEvent: ${v('type')}\nDate: ${date}${v('time') ? ' at ' + v('time') : ''}\nGuests: ${v('guests')}\nService: ${v('service')}\nDishes: ${dishNames}${v('budget') ? '\nBudget: ' + v('budget') : ''}\nName: ${v('name')}`;
+    $('#formView').innerHTML = `<div class="done-wrap" style="padding:20px 0">
+      <div class="done-tick">${icon('check')}</div>
+      <h2>Request sent</h2>
+      <p>Your order number is <b style="color:var(--orange-2)">${order.orderNo}</b>.<br>Keep it safe. We will contact you with your price.</p>
+      <a class="btn btn-wa" href="${waLink(msg)}">${icon('wa')}Send on WhatsApp</a>
+      <p style="margin-top:18px;font-size:14px">Once you get your quote, pay here: <a href="pay?order=${order.orderNo}" style="color:var(--orange-2);font-weight:700">Pay for ${order.orderNo}</a></p></div>`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (ex) {
+    err.textContent = ex.message; err.classList.add('show');
+    btn.disabled = false; btn.innerHTML = 'Send request' + icon('arrow');
+  }
+});
+</script>
+</body>
+</html>

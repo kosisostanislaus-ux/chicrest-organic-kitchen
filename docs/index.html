@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chicrest Organic Kitchen | Nigerian Food Delivery in Manchester</title>
+<meta name="description" content="Order Nigerian home-cooked food in Salford and Manchester. Jollof rice, soups, grills, pepper soup and more, delivered to your door. Catering for weddings, birthdays and parties.">
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<section class="hero" style="padding:0">
+  <div class="wrap">
+    <div>
+      <span class="eyebrow">Nigerian home cooking &middot; Manchester</span>
+      <h1>Good food,<br>straight to your <em>door.</em></h1>
+      <p class="lead">Jollof, soups, grills and native dishes, cooked fresh in Salford. Order from the menu, or book us for your wedding, birthday or get-together.</p>
+      <div class="hero-ctas">
+        <a class="btn btn-primary" href="#menu">Order Food <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-ghost" href="events">Plan an Event</a>
+      </div>
+      <div class="hero-points" id="heroPoints"></div>
+    </div>
+    <div class="hero-art">
+      <div class="plate"><img src="img/jollof-moimoi.jpg" alt="Jollof rice with chicken, moimoi and coleslaw"></div>
+      <div class="note">Cooked fresh,<br>every order</div>
+      <div class="chip"><img src="img/jollof-plantain.jpg" alt=""><div><b>Jollof Rice</b><span id="chipPrice"></span></div></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><div class="cats" id="cats"></div></div>
+
+<section id="popular" style="padding-top:36px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><h2>Customer favourites</h2><p>The dishes people order most.</p></div>
+      <a class="btn btn-light btn-sm" href="#menu">Full menu</a>
+    </div>
+    <div class="grid" id="popularGrid"></div>
+  </div>
+</section>
+
+<section id="menu" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head">
+      <div><span class="eyebrow">Our menu</span><h2 style="margin-top:6px">Order from the menu</h2><p>All prices in pounds. Add dishes to your basket and check out.</p></div>
+      <label class="menu-search"><span id="searchIcon"></span><input id="search" type="search" placeholder="Search dishes" aria-label="Search dishes"></label>
+    </div>
+    <div class="tabs" id="tabs"></div>
+    <div id="menuList"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="band">
+      <div class="txt">
+        <span class="eyebrow" style="color:#F2A57A">Events &amp; catering</span>
+        <h2>Planning a party? <span class="script">We'll cook.</span></h2>
+        <p>Tell us your date, number of guests and the dishes you want. We send you a price and deliver on the day.</p>
+        <div class="types"><span>Weddings</span><span>Birthdays</span><span>Get-togethers</span><span>Naming ceremonies</span><span>Office lunches</span></div>
+        <div style="margin-top:8px"><a class="btn btn-primary" href="events">Request a custom order <svg class="icon" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+      </div>
+      <div class="pic"><img src="img/fried-rice.jpg" alt="Party tray of fried rice with assorted meat"></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head"><div><span class="eyebrow">How it works</span><h2 style="margin-top:6px">Order in four steps</h2></div></div>
+    <div class="steps" id="steps"></div>
+  </div>
+</section>
+
+<section id="chef" style="padding-top:20px">
+  <div class="wrap chef">
+    <div class="chef-photo"><img src="img/chef.jpg" alt="Chef Loveth in her chef whites"><div class="sig"><b>Chef Loveth</b><span>Founder &amp; head chef</span></div></div>
+    <div>
+      <span class="eyebrow">Meet the chef</span>
+      <h2>Cooked by Chef Loveth</h2>
+      <p>Every order is cooked fresh in our kitchen in Salford, Manchester. We use fresh ingredients and cook the way it is done at home.</p>
+      <p>From a single plate of jollof to food for a full wedding, you get the same care and the same taste.</p>
+      <div class="gallery">
+        <figure><img src="img/lamb-chops.jpg" alt="Grilled lamb chops" loading="lazy"></figure>
+        <figure><img src="img/calamari.jpg" alt="Fried calamari with dip" loading="lazy"></figure>
+        <figure><img src="img/tomahawk.jpg" alt="Tomahawk steak with mash and greens" loading="lazy"></figure>
+        <figure><img src="img/jollof-egg.jpg" alt="Jollof rice with chicken and egg" loading="lazy"></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:20px">
+  <div class="wrap">
+    <div class="sec-head"><div><span class="eyebrow">Fresh drinks</span><h2 style="margin-top:6px">Zobo &amp; Detox</h2><p>Made fresh in our kitchen.</p></div></div>
+    <div class="drinks">
+      <div class="drink"><img src="img/zobo.jpg" alt="Chicrest Zobo drink bottle" loading="lazy"><div class="txt"><div><h3>Zobo</h3><p>Hibiscus with ginger, cinnamon and cloves.</p></div><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" data-wa="Hello, I would like to order Zobo.">Order now</a></div></div>
+      <div class="drink"><img src="img/detox.jpg" alt="Chicrest Detox drink bottle" loading="lazy" style="object-position:center 30%"><div class="txt"><div><h3>Detox Drink</h3><p>Spinach, cucumber, ginger, lemon, pineapple, celery and mint.</p></div><a class="btn btn-wa btn-sm" target="_blank" rel="noopener" data-wa="Hello, I would like to order the Detox drink.">Order now</a></div></div>
+    </div>
+  </div>
+</section>
+
+<script src="js/menu.js"></script>
+<script src="js/common.js"></script>
+<script>
+mountLayout('index');
+
+$('#heroPoints').innerHTML = [['leaf', 'Fresh ingredients'], ['truck', 'Delivered to your door'], ['bank', 'Pay by bank transfer']].map(([i, t]) => `<span>${icon(i)}${t}</span>`).join('');
+$('#chipPrice').textContent = money(ITEMS['jollof-rice'].price);
+$('#searchIcon').outerHTML = icon('search');
+$$('[data-wa]').forEach(a => a.href = waLink(a.dataset.wa));
+
+$('#steps').innerHTML = [
+  ['cart', 'Choose your food', 'Add dishes to your basket and enter your delivery address.'],
+  ['bank', 'Pay by bank transfer', 'We show you our account details. Use your order number as the reference.'],
+  ['receipt', 'Upload your receipt', 'Upload a screenshot of your payment so we can confirm it.'],
+  ['truck', 'We deliver', 'We confirm your payment, cook your food and bring it to your door.'],
+].map(([i, h, p]) => `<div class="step"><i>${icon(i)}</i><h3>${h}</h3><p>${p}</p></div>`).join('');
+
+let activeCat = 'all', query = '';
+
+function card(item) {
+  const n = Cart.get()[item.id] || 0;
+  const ph = item.img
+    ? `<div class="ph"><img src="${item.img}" alt="${esc(item.name)}" loading="lazy">${item.popular ? '<span class="tag">Popular</span>' : ''}</div>`
+    : `<div class="ph noimg"><img src="img/logo-mark.png" alt=""><span class="nm">${esc(item.name)}</span>${item.popular ? '<span class="tag">Popular</span>' : ''}</div>`;
+  return `<article class="card">${ph}<div class="body"><h3>${esc(item.name)}</h3><p class="desc">${esc(item.desc)}</p>
+    <div class="foot"><span class="price">${money(item.price)}</span>${n ? qtyControl(item.id, n) : `<button class="add" data-add="${item.id}">Add ${icon('plus')}</button>`}</div></div></article>`;
+}
+
+function renderCats() {
+  const all = [{ id: 'all', name: 'All', icon: 'all' }, ...MENU.categories];
+  $('#cats').innerHTML = all.map(c => `<a class="cat ${c.id === activeCat ? 'active' : ''}" href="#menu" data-cat="${c.id}"><i>${icon(c.icon)}</i>${c.name}</a>`).join('');
+  $('#tabs').innerHTML = all.map(c => `<button class="tab ${c.id === activeCat ? 'active' : ''}" data-cat="${c.id}">${c.name}</button>`).join('');
+}
+
+function renderMenu() {
+  const q = query.trim().toLowerCase();
+  const cats = MENU.categories.filter(c => activeCat === 'all' || c.id === activeCat);
+  const html = cats.map(c => {
+    const items = MENU.items.filter(i => i.cat === c.id && (!q || (i.name + ' ' + i.desc).toLowerCase().includes(q)));
+    if (!items.length) return '';
+    return `<div class="menu-group"><h3 class="gt">${icon(c.icon)}${c.name}</h3><div class="grid">${items.map(card).join('')}</div></div>`;
+  }).join('');
+  $('#menuList').innerHTML = html || `<div class="empty-note">No dish matches "${esc(query)}".</div>`;
+  $('#popularGrid').innerHTML = MENU.items.filter(i => i.popular).slice(0, 4).map(card).join('');
+}
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-cat]');
+  if (c) { activeCat = c.dataset.cat; renderCats(); renderMenu(); if (c.classList.contains('tab')) e.preventDefault(); }
+});
+$('#search').addEventListener('input', e => { query = e.target.value; renderMenu(); });
+document.addEventListener('cart:change', renderMenu);
+renderCats(); renderMenu();
+</script>
+</body>
+</html>

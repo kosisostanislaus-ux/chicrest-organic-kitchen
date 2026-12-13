@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Track your order | Chicrest Organic Kitchen</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-head"><div class="wrap"><span class="eyebrow">Track order</span><h1>Where is my order?</h1><p>Enter the order number you got at checkout, for example CRK-123456.</p></div></div>
+
+<main class="page"><div class="wrap" style="max-width:640px">
+  <form class="panel" id="form" style="display:flex;gap:10px;align-items:end">
+    <div class="field" style="flex:1"><label for="no">Order number</label><input id="no" placeholder="CRK-123456" autocomplete="off" style="text-transform:uppercase"></div>
+    <button class="btn btn-primary" type="submit">Track</button>
+  </form>
+  <div id="result" style="margin-top:20px"></div>
+</div></main>
+
+<script src="js/menu.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+mountLayout('track');
+const FLOW_MENU = ['awaiting_payment', 'receipt_uploaded', 'paid', 'preparing', 'out_for_delivery', 'delivered'];
+const FLOW_EVENT = ['awaiting_quote', ...FLOW_MENU];
+const HINT = {
+  awaiting_quote: 'We will send you your price.', awaiting_payment: 'Pay by bank transfer using your order number as the reference.',
+  receipt_uploaded: 'We are checking your payment.', paid: 'Your payment is confirmed.', preparing: 'Your food is being cooked.',
+  out_for_delivery: 'Your food is on the way.', delivered: 'Enjoy your meal!',
+};
+
+async function lookup(no) {
+  no = no.trim().toUpperCase();
+  const res = $('#result');
+  if (!/^CR[KE]-\d{6}$/.test(no)) { res.innerHTML = `<div class="err show">Order numbers look like CRK-123456 or CRE-123456.</div>`; return; }
+  res.innerHTML = `<div class="panel muted">Looking up ${esc(no)}...</div>`;
+  let o;
+  try { o = await API.getOrder(no); } catch (ex) { res.innerHTML = `<div class="err show">${esc(ex.message)}</div>`; return; }
+  history.replaceState(null, '', 'track?order=' + no);
+  const flow = o.type === 'event' ? FLOW_EVENT : FLOW_MENU;
+  const idx = flow.indexOf(o.status);
+  const steps = o.status === 'cancelled'
+    ? `<li class="now"><span class="dot">${icon('x')}</span><div><b>Cancelled</b><span>Contact us if you need help.</span></div></li>`
+    : flow.map((s, i) => `<li class="${i < idx ? 'done' : i === idx ? 'now' : ''}"><span class="dot">${i < idx ? icon('check') : ''}</span><div><b>${STATUS_LABEL[s]}</b>${i === idx ? `<span>${HINT[s]}</span>` : ''}</div></li>`).join('');
+  res.innerHTML = `<div class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:start;gap:10px;margin-bottom:18px">
+      <div><div class="muted" style="font-size:13px">${o.type === 'event' ? 'Event order' : 'Order'} for ${esc(o.name)}</div><h2 style="font-size:24px;margin:2px 0 0">${o.orderNo}</h2></div>
+      <span class="pill st-${o.status}">${STATUS_LABEL[o.status]}</span></div>
+    <ul class="timeline">${steps}</ul>
+    ${o.items.length ? `<div class="items-mini">${o.items.map(i => `<div><span>${i.qty} x ${esc(i.name)}</span><span>${money(i.line)}</span></div>`).join('')}</div>` : ''}
+    ${o.total ? `<div class="sum-line" style="font-weight:800;border-top:1px solid var(--line);margin-top:8px;padding-top:10px"><span>Total</span><span>${money(o.total)}</span></div>` : ''}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px">
+      ${o.status === 'awaiting_payment' ? `<a class="btn btn-primary" href="pay?order=${o.orderNo}">Pay now ${icon('arrow')}</a>` : ''}
+      <a class="btn btn-wa" href="${waLink(`Hello ${S.brand}, I am asking about order ${o.orderNo}.`)}">${icon('wa')}Ask on WhatsApp</a>
+    </div></div>`;
+}
+
+$('#form').addEventListener('submit', e => { e.preventDefault(); lookup($('#no').value); });
+const q = new URLSearchParams(location.search).get('order');
+if (q) { $('#no').value = q; lookup(q); }
+</script>
+</body>
+</html>

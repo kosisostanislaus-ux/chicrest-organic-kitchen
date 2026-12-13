@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout | Chicrest Organic Kitchen</title>
+<link rel="icon" href="img/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="page-head"><div class="wrap"><span class="eyebrow">Checkout</span><h1>Delivery details</h1><p>Tell us where to deliver. You pay by bank transfer on the next page.</p></div></div>
+
+<main class="page"><div class="wrap two-col">
+  <form class="panel" id="form" novalidate>
+    <h2>Your details</h2>
+    <div class="fields">
+      <div class="field"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required></div>
+      <div class="field"><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="07..." required></div>
+      <div class="field full"><label for="email">Email <i>(optional)</i></label><input id="email" name="email" type="email" autocomplete="email"></div>
+      <div class="field full"><label for="address">Delivery address</label><input id="address" name="address" autocomplete="street-address" placeholder="House number, street, town" required></div>
+      <div class="field"><label for="postcode">Postcode</label><input id="postcode" name="postcode" autocomplete="postal-code" required></div>
+      <div class="field"><label for="when">Delivery time</label>
+        <select id="when" name="when"><option>As soon as possible</option><option>Today, lunchtime</option><option>Today, evening</option><option>Tomorrow, lunchtime</option><option>Tomorrow, evening</option><option>Another day (add in notes)</option></select></div>
+      <div class="field full"><label for="notes">Notes <i>(optional)</i></label><textarea id="notes" name="notes" placeholder="Allergies, spice level, door code..."></textarea></div>
+    </div>
+    <div class="err" id="err"></div>
+    <button class="btn btn-primary btn-block" style="margin-top:20px" id="submit" type="submit">Continue to payment</button>
+  </form>
+
+  <aside class="panel sticky">
+    <h2 class="sm">Order summary</h2>
+    <div id="summary"></div>
+    <div class="note-box" style="margin-top:16px"><span id="infoIcon"></span><span>Payment is by bank transfer. You will get an order number to use as your payment reference.</span></div>
+  </aside>
+</div></main>
+
+<script src="js/menu.js"></script>
+<script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script>
+mountLayout('');
+$('#infoIcon').outerHTML = icon('info');
+$('#submit').insertAdjacentHTML('beforeend', icon('arrow'));
+
+function renderSummary() {
+  const lines = Cart.lines();
+  if (!lines.length) {
+    $('#summary').innerHTML = `<div class="cart-empty" style="padding:30px 0">${icon('cart')}<p>Your basket is empty.</p><a class="btn btn-primary btn-sm" style="margin-top:12px" href="./#menu">Browse the menu</a></div>`;
+    $('#submit').disabled = true; return;
+  }
+  $('#submit').disabled = false;
+  const fee = S.deliveryFee || 0;
+  $('#summary').innerHTML = lines.map(l => `<div class="line">${thumb(l)}<div class="info"><b>${esc(l.name)}</b><div style="margin-top:6px">${qtyControl(l.id, l.qty)}</div></div><div class="lt">${money(l.line)}</div></div>`).join('')
+    + `<div class="totals" style="margin:14px 0 0"><div><span>Subtotal</span><b>${money(Cart.subtotal())}</b></div>${fee ? `<div><span>Delivery</span><b>${money(fee)}</b></div>` : ''}<div class="grand"><span>Total</span><span>${money(Cart.subtotal() + fee)}</span></div></div>`;
+}
+document.addEventListener('cart:change', renderSummary);
+renderSummary();
+
+// keep details for next time
+const saved = JSON.parse(localStorage.getItem('crk_details') || '{}');
+['name', 'phone', 'email', 'address', 'postcode'].forEach(k => { if (saved[k]) $('#' + k).value = saved[k]; });
+
+$('#form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const err = $('#err'); err.classList.remove('show');
+  const customer = Object.fromEntries(['name', 'phone', 'email', 'address', 'postcode', 'when', 'notes'].map(k => [k, $('#' + k).value.trim()]));
+  const missing = ['name', 'phone', 'address', 'postcode'].filter(k => !customer[k]);
+  if (missing.length) { err.textContent = 'Please fill in your name, phone, address and postcode.'; err.classList.add('show'); $('#' + missing[0]).focus(); return; }
+  const btn = $('#submit'); btn.disabled = true; btn.textContent = 'Placing order...';
+  try {
+    const order = await API.createOrder(Cart.lines().map(l => ({ id: l.id, qty: l.qty })), customer);
+    localStorage.setItem('crk_details', JSON.stringify({ name: customer.name, phone: customer.phone, email: customer.email, address: customer.address, postcode: customer.postcode }));
+    Cart.clear();
+    location.href = 'pay?order=' + order.orderNo;
+  } catch (ex) {
+    err.textContent = ex.message; err.classList.add('show');
+    btn.disabled = false; btn.innerHTML = 'Continue to payment' + icon('arrow');
+  }
+});
+</script>
+</body>
+</html>
