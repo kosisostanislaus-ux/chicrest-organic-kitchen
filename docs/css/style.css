@@ -381,8 +381,6 @@ section{padding:64px 0}
 
 /* Gold accent */
 .hero .eyebrow,.page-head .eyebrow,.band .eyebrow{color:var(--sun)!important}
-.eyebrow{display:inline-flex;align-items:center;gap:8px}
-.eyebrow::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--sun)}
 .hero-art .note::after{background:var(--sun)}
 .hero-points .icon{color:var(--sun)}
 .card .tag{background:var(--sun);color:#3A2A05}
