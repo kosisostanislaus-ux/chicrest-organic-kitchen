@@ -2,7 +2,7 @@
   --cream:#FBF7EE; --cream-2:#F3ECDD; --paper:#FFFFFF;
   --forest:#123222; --forest-2:#1E4D2B; --leaf:#7FAE3E; --leaf-soft:#E8F0D8;
   --orange:#E0662A; --orange-2:#C9541C; --orange-soft:#FCE9DD;
-  --gold:#C9A24A; --ink:#1B1F17; --muted:#6B6F63; --line:#E7DFCD;
+  --gold:#C9A24A; --sun:#F4B53F; --sun-2:#D99A1E; --sun-soft:#FDF1D6; --ink:#1B1F17; --muted:#6B6F63; --line:#E7DFCD;
   --radius:18px; --shadow:0 10px 30px -12px rgba(30,40,20,.25); --shadow-sm:0 4px 14px -6px rgba(30,40,20,.18);
   --font:'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,sans-serif; --script:'Caveat',cursive;
 }
@@ -374,3 +374,90 @@ section{padding:64px 0}
 @keyframes acct-clear-big{to{filter:blur(0);opacity:1;letter-spacing:.06em}}
 @keyframes acct-pop{to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.acct.reveal::after,.acct.reveal .acct-row b,.acct.reveal .copy{animation:none;filter:none;opacity:1;transform:none}}
+
+/* =========================================================
+   Gold accent (--sun) and animations
+   ========================================================= */
+
+/* Gold accent */
+.hero .eyebrow,.page-head .eyebrow,.band .eyebrow{color:var(--sun)!important}
+.eyebrow{display:inline-flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--sun)}
+.hero-art .note::after{background:var(--sun)}
+.hero-points .icon{color:var(--sun)}
+.card .tag{background:var(--sun);color:#3A2A05}
+.card{border:1.5px solid transparent}
+.card:hover{border-color:var(--sun-soft)}
+.step:nth-child(3) i{background:var(--sun-soft);color:var(--sun-2)}
+.site-footer h4{color:var(--sun)}
+.band h2 .script{color:var(--sun)}
+.foot-bottom b{color:var(--sun)}
+.menu-group h3.gt .icon{color:var(--sun-2)}
+.cat.active i,.cat:hover i{box-shadow:0 0 0 4px var(--sun-soft),var(--shadow-sm)}
+.page-head{position:relative;overflow:hidden}
+.page-head::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:2px dashed rgba(244,181,63,.35);animation:spin 40s linear infinite}
+
+/* Hero plate: rim spins, food stays still */
+.hero-art .plate{overflow:visible;box-shadow:none;animation:plate-in .9s .15s cubic-bezier(.2,.8,.2,1) both}
+.hero-art .plate::before{content:"";position:absolute;inset:3%;border-radius:50%;box-shadow:0 40px 80px -20px rgba(0,0,0,.65)}
+.plate-rim{position:absolute;inset:0;width:100%;height:100%;animation:spin 28s linear infinite}
+.plate-food{position:absolute;inset:12%;border-radius:50%;overflow:hidden;box-shadow:inset 0 0 0 3px rgba(201,162,74,.5),0 6px 18px rgba(0,0,0,.25)}
+.plate-food img{width:100%;height:100%;object-fit:cover;transform:scale(1.18)}
+.plate-shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:radial-gradient(circle at 30% 22%,rgba(255,255,255,.55),rgba(255,255,255,0) 32%)}
+.hero-art .chip{animation:chip-in .7s .7s cubic-bezier(.2,.8,.2,1) both,bob 4.5s 1.4s ease-in-out infinite}
+.hero-art .note{animation:note-in .7s .9s cubic-bezier(.2,.8,.2,1) both}
+.spark{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--sun);box-shadow:0 0 18px 4px rgba(244,181,63,.55);animation:twinkle 3s ease-in-out infinite}
+.spark.s1{top:14%;left:10%}
+.spark.s2{bottom:8%;right:16%;width:7px;height:7px;animation-delay:1s}
+.spark.s3{top:46%;right:-2%;width:6px;height:6px;animation-delay:2s;background:var(--orange)}
+
+/* Hero text entrance */
+.hero .wrap>div:first-child>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+.hero .wrap>div:first-child>*:nth-child(2){animation-delay:.08s}
+.hero .wrap>div:first-child>*:nth-child(3){animation-delay:.16s}
+.hero .wrap>div:first-child>*:nth-child(4){animation-delay:.24s}
+.hero .wrap>div:first-child>*:nth-child(5){animation-delay:.32s}
+.hero h1 em{display:inline-block;position:relative;isolation:isolate}
+.hero h1 em::after{content:"";position:absolute;left:0;right:8%;bottom:4px;height:8px;border-radius:8px;background:var(--sun);opacity:.35;z-index:-1;transform-origin:left;animation:underline .8s .7s cubic-bezier(.2,.8,.2,1) both}
+.page-head .wrap>*{animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.page-head .wrap>*:nth-child(2){animation-delay:.07s}
+.page-head .wrap>*:nth-child(3){animation-delay:.14s}
+
+/* Scroll reveal */
+.rv{opacity:0;transform:translateY(26px);transition:opacity .7s cubic-bezier(.2,.8,.2,1),transform .7s cubic-bezier(.2,.8,.2,1);transition-delay:calc(var(--i,0) * 70ms)}
+.rv.in{opacity:1;transform:none}
+
+/* Hover touches */
+.btn-primary,.add{position:relative;overflow:hidden}
+.btn-primary::after,.add::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.35) 50%,transparent 70%);transform:translateX(-120%);transition:transform .6s}
+.btn-primary:hover::after,.add:hover::after{transform:translateX(120%)}
+.cat i{transition:transform .25s cubic-bezier(.3,1.5,.5,1),background .2s,color .2s,border-color .2s,box-shadow .2s}
+.cat:hover i{transform:translateY(-4px) rotate(-6deg)}
+.band .pic img,.drink img,.gallery img,.chef-photo img{transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.band:hover .pic img,.drink:hover img,.gallery figure:hover img,.chef-photo:hover img{transform:scale(1.06)}
+.step i{transition:transform .3s cubic-bezier(.3,1.5,.5,1)}
+.step:hover i{transform:scale(1.1) rotate(-8deg)}
+.cart-btn.bump{animation:bump .5s cubic-bezier(.3,1.5,.5,1)}
+.cart-btn.bump .cart-count{animation:pop .5s cubic-bezier(.3,1.5,.5,1)}
+.qty b{display:inline-block;animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+
+/* Smooth page open / leave */
+body{animation:page-in .55s cubic-bezier(.2,.8,.2,1) both}
+html.leaving body{opacity:0;transform:translateY(-8px);transition:opacity .22s ease,transform .22s ease}
+
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes plate-in{from{opacity:0;transform:scale(.85) rotate(-25deg)}to{opacity:1;transform:none}}
+@keyframes chip-in{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+@keyframes note-in{from{opacity:0;transform:rotate(-8deg) translateY(12px)}to{opacity:1;transform:rotate(-8deg)}}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -10px}}
+@keyframes twinkle{0%,100%{opacity:.3;transform:scale(.7)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes underline{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes page-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes bump{30%{transform:scale(1.18) rotate(-8deg)}60%{transform:scale(.95)}}
+@keyframes pop{0%{transform:scale(.4)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+  .rv{opacity:1;transform:none}
+}

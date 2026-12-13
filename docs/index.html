@@ -25,7 +25,8 @@
       <div class="hero-points" id="heroPoints"></div>
     </div>
     <div class="hero-art">
-      <div class="plate"><img src="img/jollof-moimoi.jpg" alt="Jollof rice with chicken, moimoi and coleslaw"></div>
+      <div class="plate"><svg class="plate-rim" id="plateRim" viewBox="0 0 200 200" aria-hidden="true"></svg><div class="plate-food"><img src="img/jollof-moimoi.jpg" alt="Jollof rice with chicken, moimoi and coleslaw"></div><div class="plate-shine"></div></div>
+      <span class="spark s1"></span><span class="spark s2"></span><span class="spark s3"></span>
       <div class="note">Cooked fresh,<br>every order</div>
       <div class="chip"><img src="img/jollof-plantain.jpg" alt=""><div><b>Jollof Rice</b><span id="chipPrice"></span></div></div>
     </div>
@@ -125,13 +126,35 @@ $('#steps').innerHTML = [
 let activeCat = 'all', query = '';
 
 function card(item) {
-  const n = Cart.get()[item.id] || 0;
   const ph = item.img
     ? `<div class="ph"><img src="${item.img}" alt="${esc(item.name)}" loading="lazy">${item.popular ? '<span class="tag">Popular</span>' : ''}</div>`
     : `<div class="ph noimg"><img src="img/logo-mark.png" alt=""><span class="nm">${esc(item.name)}</span>${item.popular ? '<span class="tag">Popular</span>' : ''}</div>`;
-  return `<article class="card">${ph}<div class="body"><h3>${esc(item.name)}</h3><p class="desc">${esc(item.desc)}</p>
-    <div class="foot"><span class="price">${money(item.price)}</span>${n ? qtyControl(item.id, n) : `<button class="add" data-add="${item.id}">Add ${icon('plus')}</button>`}</div></div></article>`;
+  return `<article class="card" data-id="${item.id}">${ph}<div class="body"><h3>${esc(item.name)}</h3><p class="desc">${esc(item.desc)}</p>
+    <div class="foot">${foot(item)}</div></div></article>`;
 }
+
+function foot(item) {
+  const n = Cart.get()[item.id] || 0;
+  return `<span class="price">${money(item.price)}</span>${n ? qtyControl(item.id, n) : `<button class="add" data-add="${item.id}">Add ${icon('plus')}</button>`}`;
+}
+
+// On basket changes, update only the price/button row so cards don't re-animate
+function updateFoots() { $$('.card[data-id]').forEach(c => { c.querySelector('.foot').innerHTML = foot(ITEMS[c.dataset.id]); }); }
+
+// Decorative plate rim: gold rings and leaves, spun by CSS
+(function buildRim() {
+  let leaves = '';
+  for (let i = 0; i < 18; i++) {
+    const a = i * 20;
+    leaves += `<g transform="rotate(${a} 100 100)"><path d="M100 8c3 2.4 3.4 6 0 8.6-3.4-2.6-3-6.2 0-8.6Z" fill="${i % 2 ? '#F4B53F' : '#7FAE3E'}"/></g><g transform="rotate(${a + 10} 100 100)"><circle cx="100" cy="12.3" r="1.1" fill="#C9A24A"/></g>`;
+  }
+  $('#plateRim').innerHTML = `<defs><radialGradient id="cer" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#FFFDF7"/><stop offset=".8" stop-color="#F3EBDA"/><stop offset="1" stop-color="#E2D5BC"/></radialGradient></defs>
+    <circle cx="100" cy="100" r="99.5" fill="url(#cer)"/>
+    <circle cx="100" cy="100" r="96.5" fill="none" stroke="#C9A24A" stroke-width=".8"/>
+    ${leaves}
+    <circle cx="100" cy="100" r="81" fill="none" stroke="#F4B53F" stroke-width="1.6" stroke-dasharray="1.2 4.2" stroke-linecap="round"/>
+    <circle cx="100" cy="100" r="78" fill="none" stroke="#C9A24A" stroke-width=".7"/>`;
+})();
 
 function renderCats() {
   const all = [{ id: 'all', name: 'All', icon: 'all' }, ...MENU.categories];
@@ -156,7 +179,7 @@ document.addEventListener('click', e => {
   if (c) { activeCat = c.dataset.cat; renderCats(); renderMenu(); if (c.classList.contains('tab')) e.preventDefault(); }
 });
 $('#search').addEventListener('input', e => { query = e.target.value; renderMenu(); });
-document.addEventListener('cart:change', renderMenu);
+document.addEventListener('cart:change', updateFoots);
 renderCats(); renderMenu();
 </script>
 </body>

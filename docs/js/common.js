@@ -162,3 +162,46 @@ const STATUS_LABEL = {
   paid: 'Payment confirmed', preparing: 'Preparing', out_for_delivery: 'Out for delivery', delivered: 'Delivered', cancelled: 'Cancelled',
 };
 
+// ---------- Animations ----------
+const REVEAL = '.sec-head, .card, .step, .band, .chef-photo, .chef > div, .drink, .gallery figure, .panel, .cat, .menu-group h3, .foot-grid > div';
+const revealObs = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); revealObs.unobserve(e.target); } });
+}, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }) : null;
+
+function revealScan(root = document) {
+  if (!revealObs || !root.querySelectorAll) return;
+  $$(REVEAL, root).forEach(el => {
+    if (el.classList.contains('rv') || el.closest('.drawer, .detail, .ad-top')) return;
+    const sibs = [...el.parentElement.children].filter(x => x.matches(REVEAL));
+    el.style.setProperty('--i', Math.min(sibs.indexOf(el), 7));
+    el.classList.add('rv'); revealObs.observe(el);
+  });
+}
+
+if (revealObs) {
+  new MutationObserver(muts => muts.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType === 1) revealScan(n.parentElement || document); })))
+    .observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => revealScan());
+}
+
+// Smooth page leave: fade out, then go
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href]');
+  if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (a.target === '_blank' || a.hasAttribute('download')) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin) return;
+  if (url.pathname === location.pathname && url.search === location.search) return; // same page or anchor
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  e.preventDefault();
+  document.documentElement.classList.add('leaving');
+  setTimeout(() => { location.href = url.href; }, 200);
+});
+window.addEventListener('pageshow', e => { if (e.persisted) document.documentElement.classList.toggle('leaving', false); });
+
+// Cart button bounce when something is added
+document.addEventListener('cart:change', () => {
+  const b = document.getElementById('cartOpen'); if (!b) return;
+  b.classList.toggle('bump', false); void b.offsetWidth; b.classList.add('bump');
+});
+
