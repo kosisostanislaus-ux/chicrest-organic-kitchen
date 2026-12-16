@@ -30,12 +30,12 @@
 <script src="js/api.js"></script>
 <script>
 mountLayout('');
-$('#secure').innerHTML = icon('lock') + 'Your receipt goes only to ' + S.brand + '.';
+$('#secure').innerHTML = icon('lock') + 'Your receipt goes straight to ' + S.brand + '.';
 const orderNo = (new URLSearchParams(location.search).get('order') || '').toUpperCase();
-let order = null, file = null;
+let order = null;
 const B = S.bank;
 
-const waMsg = () => `Hello ${S.brand}, I have paid for my order.\n\nOrder number: ${order.orderNo}\nAmount paid: ${money(order.total)}\nName: ${order.name}\n\nI have uploaded my receipt on the website. Attaching it here too.`;
+const waMsg = () => `Hello ${S.brand}, I have paid for my order.\n\nOrder number: ${order.orderNo}\nAmount paid: ${money(order.total)}\nName: ${order.name}\n\nHere is my payment receipt.`;
 
 function showWho() {
   $('#who').innerHTML = `<b>${money(order.total)}</b>Order ${order.orderNo}`;
@@ -69,82 +69,37 @@ function viewTransfer() {
       <button class="btn btn-primary btn-block" id="paid">I have made the transfer ${icon('arrow')}</button>
       ${itemsMini()}
     </div>`;
-  $('#paid').onclick = viewUpload;
+  $('#paid').onclick = viewSend;
   $$('#acct .acct-row').forEach((r, i) => r.style.setProperty('--d', (0.25 + i * 0.14) + 's'));
 }
 
-function viewUpload() {
-  file = null;
+function viewSend() {
   $('#view').innerHTML = `
-    <div class="pay-amount"><small>Order ${order.orderNo}</small><div class="amt" style="font-size:26px">Upload your receipt</div></div>
+    <div class="pay-amount"><small>Order ${order.orderNo}</small><div class="amt" style="font-size:26px">Send your receipt</div></div>
     ${stepBar(2)}
     <div class="pay-body">
-      <label class="drop" id="drop">${icon('upload')}<b>Tap to upload a screenshot or PDF</b><small>Your bank's payment confirmation. Max 8 MB.</small>
-        <input type="file" id="file" accept="image/*,application/pdf"></label>
-      <div class="preview" id="preview"></div>
-      <div class="err" id="err"></div>
-      <button class="btn btn-primary btn-block" style="margin-top:16px" id="send" disabled>Submit receipt ${icon('arrow')}</button>
+      <ol class="send-steps">
+        <li>Take a screenshot of the payment confirmation in your banking app.</li>
+        <li><span>Tap <b>Submit receipt</b>. A chat with us opens with your order number already typed.</span></li>
+        <li>Attach the screenshot and send.</li>
+      </ol>
+      <a class="btn btn-primary btn-block" style="margin-top:16px" id="send" href="${waLink(waMsg())}">Submit receipt ${icon('arrow')}</a>
       <button class="btn btn-block" style="margin-top:6px;color:var(--muted)" id="back">Back to account details</button>
     </div>`;
-  const drop = $('#drop');
-  $('#file').onchange = e => pick(e.target.files[0]);
-  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
-  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
-  drop.addEventListener('drop', e => pick(e.dataTransfer.files[0]));
   $('#back').onclick = viewTransfer;
-  $('#send').onclick = upload;
+  $('#send').addEventListener('click', () => { sessionStorage.setItem('crk_sent_' + order.orderNo, '1'); setTimeout(viewDone, 400); });
 }
 
-function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
-
-// Shrink big photos before upload
-async function compress(f) {
-  const raw = await readAsDataURL(f);
-  if (f.type === 'application/pdf') return raw;
-  try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = raw; });
-    const k = Math.min(1, 1600 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    return c.toDataURL('image/jpeg', 0.85);
-  } catch { return raw; }
-}
-
-async function pick(f) {
-  const err = $('#err'); err.classList.remove('show');
-  if (!f) return;
-  if (!/^image\/|application\/pdf/.test(f.type)) { err.textContent = 'Please choose a photo, screenshot or PDF.'; err.classList.add('show'); return; }
-  if (f.size > 8 * 1024 * 1024) { err.textContent = 'That file is too big. Please keep it under 8 MB.'; err.classList.add('show'); return; }
-  file = await compress(f);
-  const pv = $('#preview');
-  pv.innerHTML = `${f.type === 'application/pdf' ? '<span class="pdf">PDF</span>' : `<img src="${file}" alt="">`}<div><b>${esc(f.name)}</b><span class="muted">${(f.size / 1024).toFixed(0)} KB</span></div><button class="x-btn" id="rm" aria-label="Remove">${icon('x')}</button>`;
-  pv.classList.add('show');
-  $('#rm').onclick = () => { file = null; pv.classList.remove('show'); $('#send').disabled = true; $('#file').value = ''; };
-  $('#send').disabled = false;
-}
-
-async function upload() {
-  const btn = $('#send'); btn.disabled = true; btn.textContent = 'Uploading...';
-  try {
-    order = await API.uploadReceipt(order.orderNo, file);
-    viewDone(true);
-  } catch (ex) {
-    $('#err').textContent = ex.message; $('#err').classList.add('show');
-    btn.disabled = false; btn.innerHTML = 'Submit receipt' + icon('arrow');
-  }
-}
-
-function viewDone(redirect) {
-  const link = waLink(waMsg());
+function viewDone() {
   $('#view').innerHTML = `
     ${stepBar(3)}
     <div class="pay-body"><div class="done-wrap">
       <div class="done-tick">${icon('check')}</div>
-      <h2>Receipt submitted</h2>
-      <p>Thank you${order.name ? ', ' + esc(order.name) : ''}. ${redirect ? 'Sending your receipt to us...' : 'We will confirm your payment shortly.'}</p>
+      <h2>Thank you${order.name ? ', ' + esc(order.name) : ''}</h2>
+      <p>${/^(awaiting_payment|receipt_uploaded)$/.test(order.status) ? 'Once your receipt reaches us, we will confirm your payment and start cooking.' : 'Your payment has been confirmed. Track your order below.'}</p>
       <a class="btn btn-primary btn-block" href="track?order=${order.orderNo}">Track this order</a>
+      <a class="btn btn-block" style="margin-top:6px;color:var(--muted)" href="${waLink(waMsg())}">Send the receipt again</a>
     </div>${itemsMini()}</div>`;
-  if (redirect) setTimeout(() => { location.href = link; }, 600);
 }
 
 function viewQuote() {
@@ -167,9 +122,9 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-copy
     try { order = await API.getOrder(orderNo); } catch (ex) { return viewError(ex.message); }
     showWho();
     if (order.status === 'awaiting_quote') viewQuote();
-    else if (order.status === 'awaiting_payment') viewTransfer();
+    else if (order.status === 'awaiting_payment') sessionStorage.getItem('crk_sent_' + order.orderNo) ? viewDone() : viewTransfer();
     else if (order.status === 'cancelled') viewError('This order was cancelled. Contact us if you need help.');
-    else viewDone(false);
+    else viewDone();
   } catch { viewError('Could not load your order. Please check your connection.'); }
 })();
 </script>

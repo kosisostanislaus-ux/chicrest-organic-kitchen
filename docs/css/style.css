@@ -500,3 +500,7 @@ html.leaving body{opacity:0;transition:opacity .2s ease}
   .closed-bar{font-size:13px}
 }
 @media (max-width:1100px) and (min-width:821px){ .shop-pill span{display:none} .shop-pill{padding:0;width:34px;justify-content:center} }
+
+.send-steps{margin:4px 0 0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.send-steps li{counter-increment:s;display:flex;gap:12px;align-items:flex-start;font-size:15px;line-height:1.45}
+.send-steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--orange-soft);color:var(--orange);font-weight:800;display:grid;place-items:center;font-size:14px}

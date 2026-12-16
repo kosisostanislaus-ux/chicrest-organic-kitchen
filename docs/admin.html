@@ -151,7 +151,7 @@ function renderStats() {
   const todays = orders.filter(o => new Date(o.createdAt).toDateString() === today);
   const revenue = orders.filter(o => paidSt.includes(o.status)).reduce((s, o) => s + o.total, 0);
   $('#stats').innerHTML = [
-    ['Receipts to check', orders.filter(o => o.status === 'receipt_uploaded').length, 'hl'],
+    ['Awaiting payment', orders.filter(o => ['awaiting_payment', 'receipt_uploaded'].includes(o.status)).length, 'hl'],
     ['Quotes to send', orders.filter(o => o.status === 'awaiting_quote').length],
     ["Today's orders", todays.length],
     ['Active orders', orders.filter(o => ['paid', 'preparing', 'out_for_delivery'].includes(o.status)).length],
@@ -220,7 +220,7 @@ function openDetail(no, keepScroll) {
     <div class="dsec"><h4>Items</h4>${o.items.map(i => `<div class="sum-line"><span>${i.qty} x ${esc(i.name)}</span><span>${money(i.line)}</span></div>`).join('')}
       ${o.deliveryFee ? `<div class="sum-line"><span>Delivery</span><span>${money(o.deliveryFee)}</span></div>` : ''}
       <div class="sum-line" style="font-weight:800;border-top:1px solid var(--line);margin-top:6px;padding-top:10px"><span>Total</span><span>${money(o.total)}</span></div></div>`}
-    <div class="dsec"><h4>Payment receipt</h4>${o.receipt ? `<div class="receipt-box">${/\.pdf$/.test(o.receipt.file) ? '' : `<img src="${rUrl}" alt="Receipt">`}<a href="${rUrl}" target="_blank" rel="noopener" data-auth>Open full receipt</a></div><p class="sub muted" style="font-size:12.5px;margin-top:6px">Uploaded ${fmtDate(o.receipt.uploadedAt)}. Check it matches ${money(o.total)} with reference ${o.orderNo}.</p>` : '<p class="muted" style="font-size:14px">No receipt uploaded yet.</p>'}</div>
+    <div class="dsec"><h4>Payment receipt</h4>${o.receipt ? `<div class="receipt-box">${/\.pdf$/.test(o.receipt.file) ? '' : `<img src="${rUrl}" alt="Receipt">`}<a href="${rUrl}" target="_blank" rel="noopener" data-auth>Open full receipt</a></div><p class="sub muted" style="font-size:12.5px;margin-top:6px">Uploaded ${fmtDate(o.receipt.uploadedAt)}. Check it matches ${money(o.total)} with reference ${o.orderNo}.</p>` : `<p class="muted" style="font-size:14px">Receipts come to your WhatsApp. Check it shows ${money(o.total)} with reference ${o.orderNo}, then mark this order Paid.</p>`}</div>
     <div class="dsec"><h4>Update status</h4><div class="status-grid">${Object.keys(STATUS_LABEL).filter(s => o.type === 'event' || s !== 'awaiting_quote').map(s => `<button class="pill st-${s} ${s === o.status ? 'cur' : ''}" data-st="${s}" style="height:34px;font-size:13px">${STATUS_LABEL[s]}</button>`).join('')}</div></div>
     <div class="dsec"><h4>Private note</h4><textarea id="anote" class="field" style="width:100%;min-height:70px;border-radius:12px;border:1.5px solid var(--line);padding:10px;background:var(--cream)">${esc(o.adminNote || '')}</textarea><button class="btn btn-light btn-sm" id="saveNote" style="margin-top:8px">Save note</button></div>
     <div class="dsec"><h4>History</h4>${o.history.map(h => `<div class="sum-line"><span>${STATUS_LABEL[h.status]}</span><span class="muted">${fmtDate(h.at)}</span></div>`).join('')}</div>`;

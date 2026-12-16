@@ -122,7 +122,7 @@ $$('[data-wa]').forEach(a => a.href = waLink(a.dataset.wa));
 $('#steps').innerHTML = [
   ['cart', 'Choose your food', 'Add dishes to your basket and enter your delivery address.'],
   ['bank', 'Pay by bank transfer', 'We show you our account details. Use your order number as the reference.'],
-  ['receipt', 'Upload your receipt', 'Upload a screenshot of your payment so we can confirm it.'],
+  ['receipt', 'Send your receipt', 'Send us a screenshot of your payment so we can confirm it.'],
   ['truck', 'We deliver', 'We confirm your payment, cook your food and bring it to your door.'],
 ].map(([i, h, p]) => `<div class="step"><i>${icon(i)}</i><h3>${h}</h3><p>${p}</p></div>`).join('');
 
