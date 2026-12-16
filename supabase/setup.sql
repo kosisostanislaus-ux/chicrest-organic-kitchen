@@ -212,6 +212,12 @@ drop policy if exists "admins update settings" on public.shop_settings;
 create policy "admins update settings" on public.shop_settings for update to authenticated using (is_admin()) with check (is_admin());
 
 revoke all on public.orders from anon;
+-- Newer projects do not grant table access by default, so grant it explicitly (RLS still applies).
+grant usage on schema public to anon, authenticated;
+grant select on public.menu_items, public.shop_settings to anon, authenticated;
+grant update on public.shop_settings to authenticated;
+grant select, update, delete on public.orders to authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
 grant execute on function public.create_order(jsonb, jsonb), public.create_event_order(jsonb, jsonb, text[]),
   public.get_order(text), public.attach_receipt(text, text) to anon, authenticated;
 
