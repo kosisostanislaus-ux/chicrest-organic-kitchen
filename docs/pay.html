@@ -142,10 +142,9 @@ function viewDone(redirect) {
       <div class="done-tick">${icon('check')}</div>
       <h2>Receipt submitted</h2>
       <p>Thank you${order.name ? ', ' + esc(order.name) : ''}. ${redirect ? 'Sending your receipt to us...' : 'We will confirm your payment shortly.'}</p>
-      <a class="btn btn-primary btn-block" href="${link}" id="wa">Submit receipt ${icon('arrow')}</a>
-      <a class="btn btn-block" style="margin-top:6px;color:var(--muted)" href="track?order=${order.orderNo}">Track this order</a>
+      <a class="btn btn-primary btn-block" href="track?order=${order.orderNo}">Track this order</a>
     </div>${itemsMini()}</div>`;
-  if (redirect) setTimeout(() => { location.href = link; }, 900);
+  if (redirect) setTimeout(() => { location.href = link; }, 600);
 }
 
 function viewQuote() {
