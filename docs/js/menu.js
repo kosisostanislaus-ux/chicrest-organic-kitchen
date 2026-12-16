@@ -11,6 +11,11 @@
       whatsapp: '447838637293',
       instagram: 'chicrestorganickitchen',
       deliveryFee: 0, // set a flat delivery fee in pounds, e.g. 5. 0 hides the line.
+      // Opening hours, UK time (24-hour clock). Use null for a day you are closed.
+      hours: {
+        mon: ['10:00', '20:00'], tue: ['10:00', '20:00'], wed: ['10:00', '20:00'], thu: ['10:00', '20:00'],
+        fri: ['10:00', '20:00'], sat: ['10:00', '20:00'], sun: ['10:00', '20:00'],
+      },
       bank: { name: 'Monzo Bank', accountName: 'Chicrestempire', sortCode: '04-00-05', accountNo: '34995590' },
     },
     categories: [
@@ -50,8 +55,8 @@
       { id: 'yam-porridge', cat: 'breakfast', name: 'Yam Porridge', price: 18, desc: 'Asaro, yam pottage.', img: 'img/menu/yam-porridge.jpg' },
       { id: 'fried-yam', cat: 'breakfast', name: 'Fried Yam & Sauce', price: 15, desc: 'Fried yam with sauce.', img: 'img/menu/fried-yam.jpg' },
 
-      { id: 'coke', cat: 'drinks', name: 'Coke', price: 4, desc: 'Soft drink.', img: 'img/menu/coke.jpg' },
-      { id: 'fanta', cat: 'drinks', name: 'Fanta', price: 4, desc: 'Soft drink.', img: 'img/menu/fanta.jpg' },
+      { id: 'coke', cat: 'drinks', name: 'Coke', price: 4, desc: 'Bottled soft drink.', img: 'img/menu/coke.jpg' },
+      { id: 'fanta', cat: 'drinks', name: 'Fanta', price: 4, desc: 'Bottled soft drink.', img: 'img/menu/fanta.jpg' },
       { id: 'water', cat: 'drinks', name: 'Water', price: 2, desc: 'Bottled water.', img: 'img/menu/water.jpg' },
     ],
   };

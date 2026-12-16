@@ -84,11 +84,13 @@ function header(active) {
     <a class="brand" href="./" aria-label="${S.brand} home"><img src="img/logo-mark.png" alt=""><span><b>Chicrest</b><small>ORGANIC KITCHEN</small></span></a>
     <nav class="nav" id="nav">${links.map(([k, t, h]) => `<a href="${h}" class="${k === active ? 'active' : ''}">${t}</a>`).join('')}</nav>
     <div class="header-actions">
+      <span class="shop-pill" id="shopPill" aria-live="polite"></span>
       <a class="btn btn-primary btn-sm" href="./#menu">Order Now ${icon('arrow')}</a>
       <button class="cart-btn" id="cartOpen" aria-label="Open basket">${icon('cart')}<span class="cart-count" id="cartCount"></span></button>
       <button class="menu-toggle" id="menuToggle" aria-label="Menu">${icon('menu')}</button>
     </div>
-  </div></header>`;
+  </div></header>
+  <div class="closed-bar" id="closedBar" hidden></div>`;
 }
 
 function footer() {
@@ -134,7 +136,7 @@ function renderCart() {
   }
   body.innerHTML = lines.map(l => `<div class="line">${thumb(l)}<div class="info"><b>${esc(l.name)}</b><span>${money(l.price)} each</span><div style="margin-top:6px">${qtyControl(l.id, l.qty)}</div></div><div class="lt">${money(l.line)}</div></div>`).join('');
   const fee = S.deliveryFee || 0;
-  $('#cartFoot').innerHTML = `<div class="totals"><div><span>Subtotal</span><b>${money(Cart.subtotal())}</b></div>${fee ? `<div><span>Delivery</span><b>${money(fee)}</b></div>` : ''}<div class="grand"><span>Total</span><span>${money(Cart.subtotal() + fee)}</span></div></div><a class="btn btn-primary btn-block" href="checkout">Checkout ${icon('arrow')}</a>`;
+  $('#cartFoot').innerHTML = `<div class="totals"><div><span>Subtotal</span><b>${money(Cart.subtotal())}</b></div>${fee ? `<div><span>Delivery</span><b>${money(fee)}</b></div>` : ''}<div class="grand"><span>Total</span><span>${money(Cart.subtotal() + fee)}</span></div></div>${SHOP.open ? `<a class="btn btn-primary btn-block" href="checkout">Checkout ${icon('arrow')}</a>` : `<button class="btn btn-primary btn-block" disabled>${esc(SHOP.short)}</button>`}`;
 }
 
 function openCart(open = true) { $('#drawer').classList.toggle('open', open); $('#overlay').classList.toggle('open', open); }
@@ -149,12 +151,93 @@ function mountLayout(active) {
   $$('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('open')));
   document.addEventListener('click', e => {
     const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), add = e.target.closest('[data-add]');
-    if (add) { Cart.add(add.dataset.add); toast(`${ITEMS[add.dataset.add].name} added`); }
+    if (add) {
+      if (!SHOP.open) { toast(SHOP.line); return; }
+      Cart.add(add.dataset.add); toast(`${ITEMS[add.dataset.add].name} added`);
+    }
     if (inc) Cart.add(inc.dataset.inc);
     if (dec) Cart.add(dec.dataset.dec, -1);
     if (e.target.closest('[data-close]')) openCart(false);
   });
   window.addEventListener('storage', renderCart);
+  renderShop();
+  setInterval(() => updateShop(), 60000);
+  if (typeof API !== 'undefined' && API.ready) API.getShop().then(r => { if (r) { SHOP_OVERRIDE = r; updateShop(); } }).catch(() => {});
+}
+
+// ---------- Open / closed ----------
+// Mode comes from the dashboard (auto = follow opening hours, open, closed).
+let SHOP_OVERRIDE = { mode: 'auto', note: '' };
+const DAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+const DAY_NAMES = { sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday', sat: 'Saturday' };
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fmtTime = t => { const [h, m] = t.split(':').map(Number); const ap = h >= 12 ? 'pm' : 'am'; const h12 = h % 12 || 12; return m ? `${h12}:${String(m).padStart(2, '0')}${ap}` : `${h12}${ap}`; };
+
+function ukNow() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { day: DAYS.indexOf(p.weekday.toLowerCase().slice(0, 3)), min: (+p.hour) * 60 + (+p.minute) };
+}
+
+function computeShop() {
+  const H = S.hours || {};
+  const now = ukNow();
+  const o = SHOP_OVERRIDE || { mode: 'auto' };
+  if (o.mode === 'open') return { open: true, line: 'We are open and taking orders.', short: 'Open now', pill: 'Open now' };
+  if (o.mode === 'closed') {
+    const note = o.note ? ' ' + o.note : ' Please check back soon.';
+    return { open: false, line: 'We are closed right now.' + note, short: 'Closed', pill: 'Closed', title: 'We are closed', sub: o.note || 'Please check back soon.' };
+  }
+  const today = H[DAYS[now.day]];
+  if (today && now.min >= toMin(today[0]) && now.min < toMin(today[1])) {
+    return { open: true, line: `We are open until ${fmtTime(today[1])}.`, short: 'Open now', pill: `Open · until ${fmtTime(today[1])}` };
+  }
+  // find next opening
+  for (let i = 0; i < 8; i++) {
+    const d = (now.day + i) % 7; const h = H[DAYS[d]];
+    if (!h) continue;
+    if (i === 0 && now.min >= toMin(h[0])) continue;
+    const when = i === 0 ? `today at ${fmtTime(h[0])}` : i === 1 ? `tomorrow at ${fmtTime(h[0])}` : `${DAY_NAMES[DAYS[d]]} at ${fmtTime(h[0])}`;
+    return { open: false, line: `We are closed right now. We open ${when}.`, short: `Opens ${i === 0 ? fmtTime(h[0]) : when}`, pill: `Closed · opens ${i === 0 ? fmtTime(h[0]) : when.replace(' at', '')}`, title: 'We are closed', sub: `Check back ${when} (UK time).` };
+  }
+  return { open: false, line: 'We are closed right now. Please check back soon.', short: 'Closed', pill: 'Closed', title: 'We are closed', sub: 'Please check back soon.' };
+}
+
+let SHOP = computeShop();
+
+function renderShop() {
+  const pill = $('#shopPill');
+  if (pill) { pill.className = 'shop-pill ' + (SHOP.open ? 'is-open' : 'is-closed'); pill.innerHTML = `<i></i><span>${esc(SHOP.pill)}</span>`; }
+  const bar = $('#closedBar');
+  if (bar) { bar.hidden = SHOP.open; bar.innerHTML = SHOP.open ? '' : `<div class="wrap">${icon('clock')}<span>${esc(SHOP.line)} You can still browse the menu.</span></div>`; }
+  document.documentElement.classList.toggle('shop-closed', !SHOP.open);
+  renderCart();
+  if (!SHOP.open) closedPopup();
+}
+
+function updateShop() {
+  const was = SHOP.open + SHOP.line;
+  SHOP = computeShop();
+  if (was !== SHOP.open + SHOP.line) { renderShop(); document.dispatchEvent(new Event('shop:change')); }
+}
+
+// Shown once per visit when the shop is closed
+function closedPopup() {
+  try { if (sessionStorage.getItem('crk_closed_seen')) return; sessionStorage.setItem('crk_closed_seen', '1'); } catch {}
+  if (/admin|pay|track|credits/.test(location.pathname)) return;
+  const el = document.createElement('div');
+  el.className = 'closed-pop';
+  el.innerHTML = `<div class="closed-card" role="dialog" aria-modal="true" aria-labelledby="cpT">
+    <div class="closed-ic">${icon('clock')}</div>
+    <h3 id="cpT">${esc(SHOP.title || 'We are closed')}</h3>
+    <p>${esc(SHOP.sub || '')}</p>
+    <div class="closed-acts"><button class="btn btn-primary" data-x>Browse the menu</button><a class="btn btn-light" href="events">Plan an event</a></div>
+  </div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  const close = () => { el.classList.toggle('show', false); setTimeout(() => el.parentNode && el.parentNode.removeChild(el), 300); };
+  el.addEventListener('click', e => { if (e.target === el || e.target.closest('[data-x]')) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); }, { once: true });
 }
 
 const STATUS_LABEL = {

@@ -51,6 +51,17 @@ td .sub{font-size:12.5px;color:var(--muted)}
 .status-grid button.cur{outline:2px solid var(--ink)}
 .login{max-width:380px;margin:12vh auto;text-align:center}
 .login .brand{justify-content:center;margin-bottom:22px}
+.shopbox{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;background:#fff;border-radius:18px;padding:14px 18px;margin-top:22px;box-shadow:var(--shadow-sm)}
+.sb-l{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.sb-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--cream);border-radius:999px;padding:4px;gap:2px;flex-wrap:wrap}
+.seg button{height:34px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700;color:#55594d}
+.seg button.on{background:var(--forest-2);color:#fff}
+.sb-note{display:flex;gap:8px;flex-wrap:wrap}
+.sb-note input{height:38px;border-radius:999px;border:1.5px solid var(--line);padding:0 14px;min-width:240px;background:var(--cream)}
+.shopbox .shop-pill span{display:inline!important}
+.shopbox .shop-pill{width:auto!important;padding:0 13px!important}
+.stats{margin-top:16px!important}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.hide-sm{display:none}.toolbar .menu-search{margin-left:0;max-width:none}}
 </style>
 </head>
@@ -92,6 +103,7 @@ function dashView() {
   <div class="ad-top"><div class="wrap"><span class="brand"><img src="img/logo-mark.png" alt=""><span><b>Chicrest</b><small>ORDERS DASHBOARD</small></span></span><span class="sp"></span>
     <button id="refresh">${icon('refresh')}<span class="hide-sm">Refresh</span></button><a href="./" target="_blank" style="font-size:14px;font-weight:600;opacity:.85">View site</a><button id="out">${icon('logout')}<span class="hide-sm">Log out</span></button></div></div>
   <div class="wrap">
+    <div class="shopbox" id="shopbox"></div>
     <div class="stats" id="stats"></div>
     <div class="toolbar"><div class="tabs" id="ftabs"></div><label class="menu-search">${icon('search')}<input id="q" type="search" placeholder="Search name, phone, order no."></label></div>
     <div class="table"><table><thead><tr><th>Order</th><th>Customer</th><th class="hide-sm">Items</th><th>Total</th><th>Status</th><th class="hide-sm">Receipt</th></tr></thead><tbody id="rows"></tbody></table></div>
@@ -104,6 +116,28 @@ function dashView() {
   $('#q').oninput = e => { q = e.target.value.toLowerCase(); renderRows(); };
   $('#dClose').onclick = $('#dOverlay').onclick = closeDetail;
   load();
+  loadShop();
+}
+
+// ---- Shop open / closed switch ----
+let shopState = { mode: 'auto', note: '' };
+async function loadShop() { try { shopState = (await API.getShop()) || shopState; } catch {} renderShopBox(); }
+function renderShopBox() {
+  SHOP_OVERRIDE = shopState; SHOP = computeShop();
+  const opts = [['auto', 'Follow opening hours'], ['open', 'Open now'], ['closed', 'Closed now']];
+  $('#shopbox').innerHTML = `
+    <div class="sb-l"><span class="shop-pill ${SHOP.open ? 'is-open' : 'is-closed'}"><i></i><span>${esc(SHOP.pill)}</span></span>
+      <span class="muted" style="font-size:13px">Customers see: ${esc(SHOP.line)}</span></div>
+    <div class="sb-r"><div class="seg">${opts.map(([k, l]) => `<button class="${shopState.mode === k ? 'on' : ''}" data-mode="${k}">${l}</button>`).join('')}</div>
+      ${shopState.mode === 'closed' ? `<form id="noteF" class="sb-note"><input id="cnote" maxlength="120" placeholder="Message, e.g. Back on Monday at 10am" value="${esc(shopState.note)}"><button class="btn btn-green btn-sm">Save</button></form>` : ''}</div>`;
+  $$('#shopbox [data-mode]').forEach(b => b.onclick = () => saveShop(b.dataset.mode, b.dataset.mode === 'closed' ? shopState.note : ''));
+  if ($('#noteF')) $('#noteF').onsubmit = e => { e.preventDefault(); saveShop('closed', $('#cnote').value.trim()); };
+}
+async function saveShop(mode, note) {
+  try {
+    await API.setShop(mode, note); shopState = { mode, note }; renderShopBox();
+    toast(mode === 'closed' ? 'Shop closed' : mode === 'open' ? 'Shop open' : 'Following opening hours');
+  } catch (ex) { toast(ex.message); }
 }
 
 async function load() {

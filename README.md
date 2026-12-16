@@ -21,6 +21,8 @@ Until step 5 is done the site shows "Online ordering is being set up" when someo
 - Prices are also checked by the database (table `menu_items`). When you change a price, change it in both places
   (Supabase: Table Editor > menu_items).
 - Delivery fee: `deliveryFee` in menu.js and `delivery_fee` in the `shop_settings` table.
+- Opening hours: `hours` in menu.js (UK time). Outside those hours the site shows "Closed", a banner and a popup, and checkout is blocked.
+- Open/closed switch: on the dashboard, choose Follow opening hours, Open now or Closed now (with an optional message).
 
 ## Pages
 `/` home and menu, `/checkout`, `/pay?order=CRK-123456`, `/events`, `/track`, `/admin` (dashboard), `/credits`.

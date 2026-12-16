@@ -52,12 +52,19 @@ function renderSummary() {
     $('#summary').innerHTML = `<div class="cart-empty" style="padding:30px 0">${icon('cart')}<p>Your basket is empty.</p><a class="btn btn-primary btn-sm" style="margin-top:12px" href="./#menu">Browse the menu</a></div>`;
     $('#submit').disabled = true; return;
   }
-  $('#submit').disabled = false;
+  const closed = !SHOP.open;
+  $('#submit').disabled = closed;
+  $('#submit').innerHTML = closed ? esc(SHOP.short) : 'Continue to payment' + icon('arrow');
+  const err = $('#err');
+  if (closed) { err.textContent = SHOP.line + ' Your basket is saved, so you can order when we open.'; err.classList.add('show'); }
+  else if (err.dataset.closed) err.classList.remove('show');
+  err.dataset.closed = closed ? '1' : '';
   const fee = S.deliveryFee || 0;
   $('#summary').innerHTML = lines.map(l => `<div class="line">${thumb(l)}<div class="info"><b>${esc(l.name)}</b><div style="margin-top:6px">${qtyControl(l.id, l.qty)}</div></div><div class="lt">${money(l.line)}</div></div>`).join('')
     + `<div class="totals" style="margin:14px 0 0"><div><span>Subtotal</span><b>${money(Cart.subtotal())}</b></div>${fee ? `<div><span>Delivery</span><b>${money(fee)}</b></div>` : ''}<div class="grand"><span>Total</span><span>${money(Cart.subtotal() + fee)}</span></div></div>`;
 }
 document.addEventListener('cart:change', renderSummary);
+document.addEventListener('shop:change', renderSummary);
 renderSummary();
 
 // keep details for next time
@@ -67,6 +74,7 @@ const saved = JSON.parse(localStorage.getItem('crk_details') || '{}');
 $('#form').addEventListener('submit', async e => {
   e.preventDefault();
   const err = $('#err'); err.classList.remove('show');
+  if (!SHOP.open) { renderSummary(); return; }
   const customer = Object.fromEntries(['name', 'phone', 'email', 'address', 'postcode', 'when', 'notes'].map(k => [k, $('#' + k).value.trim()]));
   const missing = ['name', 'phone', 'address', 'postcode'].filter(k => !customer[k]);
   if (missing.length) { err.textContent = 'Please fill in your name, phone, address and postcode.'; err.classList.add('show'); $('#' + missing[0]).focus(); return; }

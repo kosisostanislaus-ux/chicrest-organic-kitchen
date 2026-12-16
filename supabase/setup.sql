@@ -15,6 +15,11 @@ create table if not exists public.shop_settings (
   delivery_fee numeric(10,2) not null default 0
 );
 insert into public.shop_settings (id) values (1) on conflict do nothing;
+-- Open / closed switch used by the dashboard: auto (follow opening hours), open, closed
+alter table public.shop_settings add column if not exists shop_mode text not null default 'auto';
+alter table public.shop_settings add column if not exists closed_note text;
+alter table public.shop_settings drop constraint if exists shop_mode_ok;
+alter table public.shop_settings add constraint shop_mode_ok check (shop_mode in ('auto','open','closed'));
 
 create table if not exists public.admins (
   email text primary key
@@ -132,6 +137,9 @@ begin
     end if;
   end loop;
   if jsonb_array_length(lines) = 0 then raise exception 'Your basket is empty.'; end if;
+  if exists (select 1 from shop_settings where id = 1 and shop_mode = 'closed') then
+    raise exception 'We are closed right now. Please check back soon.';
+  end if;
   select delivery_fee into fee from shop_settings where id = 1;
   insert into orders (order_no, type, status, customer, items, subtotal, delivery_fee, total)
   values (new_order_no('CRK'), 'menu', 'awaiting_payment',
@@ -200,6 +208,8 @@ drop policy if exists "anyone reads menu" on public.menu_items;
 create policy "anyone reads menu" on public.menu_items for select using (true);
 drop policy if exists "anyone reads settings" on public.shop_settings;
 create policy "anyone reads settings" on public.shop_settings for select using (true);
+drop policy if exists "admins update settings" on public.shop_settings;
+create policy "admins update settings" on public.shop_settings for update to authenticated using (is_admin()) with check (is_admin());
 
 revoke all on public.orders from anon;
 grant execute on function public.create_order(jsonb, jsonb), public.create_event_order(jsonb, jsonb, text[]),

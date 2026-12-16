@@ -108,6 +108,9 @@
 
 <script src="js/menu.js"></script>
 <script src="js/common.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
 <script>
 mountLayout('index');
 
@@ -135,6 +138,7 @@ function card(item) {
 
 function foot(item) {
   const n = Cart.get()[item.id] || 0;
+  if (!SHOP.open && !n) return `<span class="price">${money(item.price)}</span><button class="add is-closed" data-add="${item.id}" aria-disabled="true">Closed</button>`;
   return `<span class="price">${money(item.price)}</span>${n ? qtyControl(item.id, n) : `<button class="add" data-add="${item.id}">Add ${icon('plus')}</button>`}`;
 }
 
@@ -180,6 +184,7 @@ document.addEventListener('click', e => {
 });
 $('#search').addEventListener('input', e => { query = e.target.value; renderMenu(); });
 document.addEventListener('cart:change', updateFoots);
+document.addEventListener('shop:change', updateFoots);
 renderCats(); renderMenu();
 </script>
 </body>

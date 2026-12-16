@@ -49,6 +49,19 @@ const API = (() => {
       return rpc('attach_receipt', { p_order_no: orderNo, p_path: path });
     },
 
+    // Open / closed switch from the dashboard
+    async getShop() {
+      if (!sb) return null;
+      const { data, error } = await sb.from('shop_settings').select('shop_mode, closed_note').eq('id', 1).maybeSingle();
+      if (error || !data) return null;
+      return { mode: data.shop_mode || 'auto', note: data.closed_note || '' };
+    },
+    async setShop(mode, note) {
+      need();
+      const { error } = await sb.from('shop_settings').update({ shop_mode: mode, closed_note: note || null }).eq('id', 1);
+      if (error) fail(error);
+    },
+
     // ---- Dashboard ----
     async signIn(email, password) {
       need();
