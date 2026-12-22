@@ -63,6 +63,18 @@ td .sub{font-size:12.5px;color:var(--muted)}
 .shopbox .shop-pill{width:auto!important;padding:0 13px!important}
 .stats{margin-top:16px!important}
 @media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}.hide-sm{display:none}.toolbar .menu-search{margin-left:0;max-width:none}}
+/* New-order bell */
+.bell-btn{background:rgba(255,255,255,.12)!important;border-radius:999px;padding:7px 12px;opacity:1!important}
+.bell-btn.off{background:var(--sun)!important;color:var(--forest)!important;animation:bellNudge 1.6s ease-in-out infinite}
+@keyframes bellNudge{0%,100%{transform:none}50%{transform:scale(1.05)}}
+.ring-alert{position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:300;width:min(560px,calc(100% - 24px));background:var(--orange);color:#fff;border-radius:18px;padding:16px 18px;display:flex;gap:14px;align-items:center;box-shadow:0 18px 40px rgba(0,0,0,.28);animation:ringPulse 1s ease-in-out infinite}
+.ring-alert .ic{font-size:30px;line-height:1;animation:ringShake .5s ease-in-out infinite}
+.ring-alert b{display:block;font-size:17px}
+.ring-alert span{font-size:14px;opacity:.95}
+.ring-alert button{margin-left:auto;background:#fff;color:var(--orange-2);font-weight:800;border-radius:999px;padding:10px 16px;white-space:nowrap}
+@keyframes ringPulse{0%,100%{box-shadow:0 18px 40px rgba(0,0,0,.28),0 0 0 0 rgba(231,111,46,.55)}50%{box-shadow:0 18px 40px rgba(0,0,0,.28),0 0 0 14px rgba(231,111,46,0)}}
+@keyframes ringShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-18deg)}75%{transform:rotate(18deg)}}
+@media (prefers-reduced-motion:reduce){.ring-alert,.ring-alert .ic,.bell-btn.off{animation:none}}
 </style>
 </head>
 <body>
@@ -78,12 +90,12 @@ let token = null;
 let orders = [], filter = 'action', q = '', current = null;
 const FILTERS = [
   ['action', 'Needs action'], ['all', 'All'], ['awaiting_quote', 'Quotes'], ['awaiting_payment', 'Unpaid'],
-  ['receipt_uploaded', 'Receipts'], ['paid', 'Paid'], ['preparing', 'Preparing'], ['out_for_delivery', 'On the way'], ['delivered', 'Delivered'],
+  ['paid', 'Paid'], ['preparing', 'Preparing'], ['out_for_delivery', 'On the way'], ['delivered', 'Delivered'],
 ];
-const ACTION = ['awaiting_quote', 'receipt_uploaded', 'paid', 'preparing', 'out_for_delivery'];
+const ACTION = ['awaiting_quote', 'awaiting_payment', 'receipt_uploaded', 'paid', 'preparing', 'out_for_delivery'];
 const fmtDate = d => new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
-async function logout() { token = null; await API.signOut(); loginView(); }
+async function logout() { token = null; known = null; stopRing(); await API.signOut(); loginView(); }
 
 function loginView() {
   $('#app').innerHTML = `<div class="login panel"><span class="brand"><img src="img/logo-mark.png" alt=""><span><b>Chicrest</b><small>ORGANIC KITCHEN</small></span></span>
@@ -101,18 +113,21 @@ function loginView() {
 function dashView() {
   $('#app').innerHTML = `
   <div class="ad-top"><div class="wrap"><span class="brand"><img src="img/logo-mark.png" alt=""><span><b>Chicrest</b><small>ORDERS DASHBOARD</small></span></span><span class="sp"></span>
-    <button id="refresh">${icon('refresh')}<span class="hide-sm">Refresh</span></button><a href="./" target="_blank" style="font-size:14px;font-weight:600;opacity:.85">View site</a><button id="out">${icon('logout')}<span class="hide-sm">Log out</span></button></div></div>
+    <button id="bellBtn" class="bell-btn"></button><button id="refresh">${icon('refresh')}<span class="hide-sm">Refresh</span></button><a href="./" target="_blank" style="font-size:14px;font-weight:600;opacity:.85">View site</a><button id="out">${icon('logout')}<span class="hide-sm">Log out</span></button></div></div>
   <div class="wrap">
     <div class="shopbox" id="shopbox"></div>
     <div class="stats" id="stats"></div>
     <div class="toolbar"><div class="tabs" id="ftabs"></div><label class="menu-search">${icon('search')}<input id="q" type="search" placeholder="Search name, phone, order no."></label></div>
     <div class="table"><table><thead><tr><th>Order</th><th>Customer</th><th class="hide-sm">Items</th><th>Total</th><th>Status</th><th class="hide-sm">Receipt</th></tr></thead><tbody id="rows"></tbody></table></div>
-    <p class="muted" style="font-size:12.5px;margin:14px 0 40px">Auto-refreshes every 30 seconds.</p>
+    <p class="muted" style="font-size:12.5px;margin:14px 0 40px">Checks for new orders every 10 seconds. Keep this page open to hear the bell.</p>
   </div>
   <div class="overlay" id="dOverlay"></div>
   <aside class="drawer detail" id="detail"><div class="drawer-head"><h3 id="dTitle"></h3><button class="x-btn" id="dClose">${icon('x')}</button></div><div class="drawer-body" id="dBody"></div></aside>`;
   $('#out').onclick = logout;
   $('#refresh').onclick = load;
+  $('#bellBtn').onclick = toggleBell;
+  renderBellBtn();
+  if (bellOn) keepAwake();
   $('#q').oninput = e => { q = e.target.value.toLowerCase(); renderRows(); };
   $('#dClose').onclick = $('#dOverlay').onclick = closeDetail;
   load();
@@ -141,8 +156,89 @@ async function saveShop(mode, note) {
 }
 
 async function load() {
-  try { orders = await API.listOrders(); renderStats(); renderTabs(); renderRows(); if (current) openDetail(current, true); }
+  try { orders = await API.listOrders(); noteNew(); renderStats(); renderTabs(); renderRows(); if (current) openDetail(current, true); }
   catch (ex) { toast(ex.message); }
+}
+
+// ---- New-order bell ----
+const bell = new Audio('sounds/new-order.mp3'); bell.preload = 'auto';
+let bellOn = localStorage.getItem('crk_bell') !== 'off', bellReady = false, known = null;
+let ringing = null, ringUntil = 0, titleTimer = null, wake = null;
+const baseTitle = document.title;
+
+// Browsers only allow sound after a tap on the page, so unlock on the first tap.
+function unlockBell() {
+  if (bellReady) return;
+  bell.muted = true;
+  bell.play().then(() => { bell.pause(); bell.currentTime = 0; bell.muted = false; bellReady = true; renderBellBtn(); }).catch(() => { bell.muted = false; });
+}
+document.addEventListener('pointerdown', unlockBell);
+document.addEventListener('keydown', unlockBell);
+
+function renderBellBtn() {
+  const b = $('#bellBtn'); if (!b) return;
+  const live = bellOn && bellReady;
+  b.classList.toggle('off', !live);
+  b.innerHTML = `<span aria-hidden="true">${bellOn ? '&#128276;' : '&#128277;'}</span><span>${!bellOn ? 'Bell off' : bellReady ? 'Bell on' : 'Tap to turn on bell'}</span>`;
+}
+
+async function toggleBell() {
+  if (bellOn && !bellReady) { unlockBell(); askNotify(); keepAwake(); return; }
+  bellOn = !bellOn; localStorage.setItem('crk_bell', bellOn ? 'on' : 'off');
+  if (bellOn) { askNotify(); keepAwake(); bell.currentTime = 0; bell.play().catch(() => {}); setTimeout(() => bell.pause(), 1500); }
+  else stopRing();
+  renderBellBtn();
+}
+
+function askNotify() { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); }
+
+// Keep the screen awake while the dashboard is open (phones and tablets)
+async function keepAwake() { try { if ('wakeLock' in navigator && !wake && document.visibilityState === 'visible') { wake = await navigator.wakeLock.request('screen'); wake.addEventListener('release', () => { wake = null; }); } } catch {} }
+document.addEventListener('visibilitychange', () => { if (bellOn && token) keepAwake(); });
+
+function noteNew() {
+  const nos = orders.map(o => o.orderNo);
+  if (known === null) { known = new Set(nos); return; }
+  const fresh = orders.filter(o => !known.has(o.orderNo));
+  nos.forEach(n => known.add(n));
+  if (fresh.length) ring(fresh);
+}
+
+function ring(fresh) {
+  const o = fresh[0], more = fresh.length - 1;
+  const what = o.type === 'event' ? 'Event request' : money(o.total);
+  const line = `${esc(o.name || 'Customer')} &middot; ${what}${more > 0 ? ` &middot; +${more} more` : ''}`;
+  let el = $('#ringAlert');
+  if (!el) { el = document.createElement('div'); el.id = 'ringAlert'; el.className = 'ring-alert'; el.setAttribute('role', 'alert'); document.body.appendChild(el); }
+  el.innerHTML = `<span class="ic" aria-hidden="true">&#128276;</span><div><b>New order ${esc(o.orderNo)}</b><span>${line}</span></div><button id="ringOk">Got it</button>`;
+  $('#ringOk').onclick = () => { stopRing(); openDetail(o.orderNo); };
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try { const n = new Notification(`New order ${o.orderNo}`, { body: `${o.name || 'Customer'} · ${o.type === 'event' ? 'Event request' : money(o.total)}`, icon: 'img/favicon.png', tag: 'crk-order', renotify: true, requireInteraction: true }); n.onclick = () => { window.focus(); n.close(); }; } catch {}
+  }
+  if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]);
+  if (!titleTimer) { let t = 0; titleTimer = setInterval(() => { document.title = (t++ % 2) ? baseTitle : `(!) New order ${o.orderNo}`; }, 1000); }
+  if (!bellOn) return;
+  ringUntil = Date.now() + 3 * 60 * 1000; // keep ringing up to 3 minutes until "Got it"
+  if (ringing) return;
+  ringing = true;
+  const again = () => { if (!ringing || Date.now() > ringUntil) { ringing = null; return; } bell.currentTime = 0; bell.play().catch(() => {}); };
+  bell.onended = () => { if (ringing) setTimeout(again, 1200); };
+  again();
+}
+
+function stopRing() {
+  ringing = null; bell.pause(); bell.currentTime = 0;
+  clearInterval(titleTimer); titleTimer = null; document.title = baseTitle;
+  const el = $('#ringAlert'); if (el) el.remove();
+}
+
+// Look for new orders every 10 seconds without closing what you are reading
+async function watchOrders() {
+  if (!token) return;
+  try {
+    const list = await API.listOrders();
+    orders = list; noteNew(); renderStats(); renderTabs(); renderRows();
+  } catch {}
 }
 
 function renderStats() {
@@ -246,7 +342,7 @@ async function update(no, body) {
   } catch (ex) { toast(ex.message); }
 }
 
-setInterval(() => { if (token && !current) load(); }, 30000);
+setInterval(watchOrders, 10000);
 API.session().then(s => { if (s) { token = true; dashView(); } else loginView(); });
 </script>
 </body>

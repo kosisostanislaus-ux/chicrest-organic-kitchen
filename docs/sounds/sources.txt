@@ -1,0 +1,6 @@
+new-order.mp3
+  Source: "Hand Bell" by freesound_community on Pixabay
+  Page: https://pixabay.com/sound-effects/film-special-effects-hand-bell-61097/
+  File: https://cdn.pixabay.com/audio/2022/03/14/audio_794178363d.mp3
+  Licence: Pixabay Content License (free to use)
+  Edits: first 5 seconds, loudness raised, short fade-out.
